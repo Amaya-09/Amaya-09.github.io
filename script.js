@@ -110,7 +110,7 @@ gateQuizEl.style.display = 'none';
 
 /* ---------- Estrellas de fondo ---------- */
 const starsContainer = document.getElementById('stars');
-const STAR_COUNT = 140;
+const STAR_COUNT = window.innerWidth < 700 ? 70 : 140; // menos estrellas en celular para que vaya más fluido
 for(let i=0;i<STAR_COUNT;i++){
   const s = document.createElement('div');
   s.className = 'star';
@@ -659,6 +659,8 @@ const PHOTOS = [
     note:'Y llegamos a agosto: seis meses de nosotros. Seis meses de aprender a querernos mejor cada día, de reír, de crecer juntos y de construir algo que se siente cada vez más de los dos. Feliz seis meses, mi amor — esto apenas empieza.' },
   { file:'foto7.jpg', month:'Septiembre 2026', caption:'Siete meses juntos.',
     note:'Escribe aquí el recuerdo de septiembre.' },
+  { file:'foto8.jpg', month:'Octubre 2026', caption:'Ocho meses juntos.',
+    note:'Escribe aquí el recuerdo de octubre.' },
 ];
 
 const galleryGrid = document.getElementById('gallery-grid');
@@ -674,7 +676,7 @@ const lbNoteBtn = document.getElementById('lbNoteBtn');
 const lbNote = document.getElementById('lbNote');
 
 function openLightbox(item){
-  lbImg.src = `fotos/${item.file}`;
+  lbImg.src = item.src || `fotos/${item.file}`;
   lbImg.alt = 'Samuel y Hannah — ' + item.month;
   lbMonth.textContent = item.month;
   lbCaption.textContent = item.caption;
@@ -700,19 +702,41 @@ document.addEventListener('keydown', (e)=>{
   if(e.key === 'Escape') closeLightbox();
 });
 
+/* Busca la foto aunque la extensión no coincida: si en PHOTOS dice
+   foto8.jpg pero subiste foto8.jpeg (o .png / .webp), igual la encuentra. */
+function photoCandidates(file){
+  const base = file.replace(/\.[^.]+$/, '');
+  const list = [file, base+'.jpg', base+'.jpeg', base+'.png', base+'.webp'];
+  return list.filter((v,i)=> list.indexOf(v) === i);
+}
+function loadPhoto(item, onOk){
+  const cands = photoCandidates(item.file);
+  let i = 0;
+  (function tryNext(){
+    if(i >= cands.length) return;          // ninguna existe: se queda el placeholder
+    const idx = i;
+    const img = new Image();
+    img.decoding = 'async';
+    img.alt = 'Samuel y Hannah — ' + item.month;
+    img.onload  = () => { item.src = 'fotos/' + cands[idx]; onOk(img); };
+    img.onerror = () => { i++; tryNext(); };
+    img.src = 'fotos/' + cands[idx];
+  })();
+}
+
+/* ---------- Tarjetas de la galería (una por mes) ---------- */
+const frames = [];
 PHOTOS.forEach(item=>{
   const card = document.createElement('div');
   card.className = 'frame';
+  card.tabIndex = 0;
+  card.setAttribute('role','button');
+  card.setAttribute('aria-label', 'Abrir recuerdo de ' + item.month);
 
   const photoBox = document.createElement('div');
   photoBox.className = 'photo';
   photoBox.innerHTML = `<div class="ph">${heartIcon}<span>Sube tu foto</span></div>`;
-
-  const img = new Image();
-  img.alt = 'Samuel y Hannah — ' + item.month;
-  img.onload = () => { photoBox.innerHTML = ''; photoBox.appendChild(img); };
-  img.onerror = () => {}; // se queda el placeholder si la foto aún no existe
-  img.src = `fotos/${item.file}`;
+  loadPhoto(item, img => { photoBox.innerHTML = ''; photoBox.appendChild(img); });
 
   const month = document.createElement('div');
   month.className = 'month';
@@ -726,8 +750,128 @@ PHOTOS.forEach(item=>{
   card.appendChild(month);
   card.appendChild(caption);
   card.addEventListener('click', ()=> openLightbox(item));
+  card.addEventListener('keydown', e=>{
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openLightbox(item); }
+  });
   galleryGrid.appendChild(card);
+  frames.push(card);
 });
+
+/* =========================================================
+   CARRUSEL / TODAS — la sección "Momentos" se puede ver como
+   carrusel (se desliza con el dedo, flechas o puntitos) o como
+   cuadrícula con todas las fotos. La última vista elegida se
+   recuerda en este navegador.
+   ========================================================= */
+const momentosSec = document.getElementById('momentos');
+const viewCarouselBtn = document.getElementById('viewCarousel');
+const viewGridBtn = document.getElementById('viewGrid');
+const carPrev = document.getElementById('carPrev');
+const carNext = document.getElementById('carNext');
+const carDots = document.getElementById('carDots');
+let galleryView = 'carousel';
+try{ if(localStorage.getItem('vista-momentos') === 'grid') galleryView = 'grid'; }catch(e){}
+let activeIdx = 0;
+const dotEls = [];
+
+PHOTOS.forEach((item, i)=>{
+  const d = document.createElement('button');
+  d.className = 'car-dot';
+  d.setAttribute('aria-label', 'Ir a ' + item.month);
+  d.addEventListener('click', ()=> scrollToSlide(i, true));
+  carDots.appendChild(d);
+  dotEls.push(d);
+});
+
+function slideLeft(i){
+  const f = frames[i];
+  return f.offsetLeft - (galleryGrid.clientWidth - f.offsetWidth)/2;
+}
+function scrollToSlide(i, smooth){
+  i = Math.max(0, Math.min(frames.length-1, i));
+  galleryGrid.scrollTo({ left: slideLeft(i), behavior: smooth ? 'smooth' : 'auto' });
+}
+function updateActive(){
+  if(galleryView !== 'carousel') return;
+  const center = galleryGrid.scrollLeft + galleryGrid.clientWidth/2;
+  let best = 0, bestDist = Infinity;
+  frames.forEach((f, i)=>{
+    const dist = Math.abs(f.offsetLeft + f.offsetWidth/2 - center);
+    if(dist < bestDist){ bestDist = dist; best = i; }
+  });
+  activeIdx = best;
+  frames.forEach((f, i)=> f.classList.toggle('is-active', i === best));
+  dotEls.forEach((d, i)=> d.classList.toggle('active', i === best));
+  carPrev.disabled = best === 0;
+  carNext.disabled = best === frames.length-1;
+}
+let scrollRaf = null;
+galleryGrid.addEventListener('scroll', ()=>{
+  if(scrollRaf) return;
+  scrollRaf = requestAnimationFrame(()=>{ scrollRaf = null; updateActive(); });
+}, {passive:true});
+window.addEventListener('resize', ()=>{
+  if(galleryView === 'carousel'){ scrollToSlide(activeIdx, false); updateActive(); }
+});
+carPrev.addEventListener('click', ()=> scrollToSlide(activeIdx - 1, true));
+carNext.addEventListener('click', ()=> scrollToSlide(activeIdx + 1, true));
+
+function setGalleryView(v){
+  galleryView = v;
+  const isCar = v === 'carousel';
+  galleryGrid.classList.toggle('view-carousel', isCar);
+  galleryGrid.classList.toggle('view-grid', !isCar);
+  momentosSec.classList.toggle('mode-grid', !isCar);
+  viewCarouselBtn.classList.toggle('active', isCar);
+  viewGridBtn.classList.toggle('active', !isCar);
+  viewCarouselBtn.setAttribute('aria-selected', isCar);
+  viewGridBtn.setAttribute('aria-selected', !isCar);
+  frames.forEach(f=> f.classList.remove('is-active'));
+  try{ localStorage.setItem('vista-momentos', v); }catch(e){}
+  if(isCar){
+    requestAnimationFrame(()=>{ scrollToSlide(activeIdx, false); updateActive(); });
+  }
+}
+viewCarouselBtn.addEventListener('click', ()=> setGalleryView('carousel'));
+viewGridBtn.addEventListener('click', ()=> setGalleryView('grid'));
+setGalleryView(galleryView);
+
+/* =========================================================
+   NAVEGACIÓN — menú de hamburguesa en celular, sombra al bajar
+   y resaltado de la sección que se está viendo.
+   ========================================================= */
+const navEl = document.getElementById('nav');
+const navBurger = document.getElementById('navBurger');
+const navLinksEl = document.getElementById('navLinks');
+const navAnchors = Array.from(navLinksEl.querySelectorAll('a'));
+
+function closeNav(){
+  navEl.classList.remove('open');
+  navBurger.setAttribute('aria-expanded','false');
+}
+navBurger.addEventListener('click', ()=>{
+  const open = navEl.classList.toggle('open');
+  navBurger.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+navLinksEl.addEventListener('click', e=>{ if(e.target.closest('a')) closeNav(); });
+document.addEventListener('click', e=>{ if(!navEl.contains(e.target)) closeNav(); });
+window.addEventListener('scroll', ()=>{
+  navEl.classList.toggle('scrolled', window.scrollY > 10);
+}, {passive:true});
+
+if('IntersectionObserver' in window){
+  const navObserver = new IntersectionObserver(entries=>{
+    entries.forEach(en=>{
+      if(en.isIntersecting){
+        navAnchors.forEach(a=> a.classList.toggle('active', a.dataset.sec === en.target.id));
+      }
+    });
+  }, { rootMargin:'-45% 0px -50% 0px' });
+  navAnchors.forEach(a=>{
+    const sec = document.getElementById(a.dataset.sec);
+    if(sec) navObserver.observe(sec);
+  });
+}
 
 
 /* =========================================================
