@@ -57,7 +57,12 @@ const gateMsg = document.getElementById('gateMsg');
 const gateProgress = document.getElementById('gateProgress');
 const gateSkipBtn = document.getElementById('gateSkipBtn');
 
+/* En celular NO se enfoca el campo solo: si se enfocara, el teclado se abriría
+   enseguida y taparía el botón de "Saltar pregunta". En PC sí se enfoca. */
+const CAN_AUTOFOCUS = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 function startGateQuiz(){
+  gateEl.classList.add('quiz');            // en celular sube la tarjeta para que el teclado no tape los botones
   gateWelcomeEl.style.display = 'none';
   gateQuizEl.style.display = 'flex';
   gateQuizEl.style.flexDirection = 'column';
@@ -72,7 +77,7 @@ function showGateQuestion(){
   gateInput.value = '';
   gateMsg.textContent = '';
   gateSkipBtn.classList.toggle('show', gateIndex >= GATE_SKIP_FROM); // botón "Saltar" desde la 4ª pregunta
-  gateInput.focus();
+  if(CAN_AUTOFOCUS) gateInput.focus();
 }
 
 /* Pasa a la siguiente pregunta (o abre la página si era la última) */
@@ -96,8 +101,7 @@ function checkGate(){
     gateMsg.textContent = 'No es correcto... inténtalo de nuevo.';
     setTimeout(()=>{
       gateInput.classList.remove('shake');
-      gateInput.focus();
-      gateInput.select();
+      if(CAN_AUTOFOCUS){ gateInput.focus(); gateInput.select(); }
     }, 500);
   }
 }
@@ -123,10 +127,11 @@ gateIndex = 0;
 gateWelcomeEl.style.display = 'flex';
 gateQuizEl.style.display = 'none';
 gateSkipBtn.classList.remove('show');
+gateEl.classList.remove('quiz');
 
 /* ---------- Estrellas de fondo ---------- */
 const starsContainer = document.getElementById('stars');
-const STAR_COUNT = window.innerWidth < 700 ? 70 : 140; // menos estrellas en celular para que vaya más fluido
+const STAR_COUNT = window.innerWidth < 700 ? 36 : 140; // menos estrellas en celular para que vaya más fluido
 for(let i=0;i<STAR_COUNT;i++){
   const s = document.createElement('div');
   s.className = 'star';
@@ -154,7 +159,7 @@ for(let i=0;i<4;i++){
 const dotGroup = document.getElementById('dotGroup');
 const heartWrap = document.querySelector('.heart-wrap');
 const N_DOTS = 90;
-const dots = [];
+const HEART_SPEED = 0.35; // radianes por segundo
 
 function heartPoint(t){
   const x = 16*Math.pow(Math.sin(t),3);
@@ -169,42 +174,71 @@ for(let i=0;i<360;i++){
 }
 const boxW = maxX-minX, boxH = maxY-minY;
 
-let scaleH = 1;
+/* Un solo canvas dibuja todos los puntos (en vez de 90 elementos HTML). */
+const heartCanvas = document.createElement('canvas');
+heartCanvas.setAttribute('aria-hidden','true');
+dotGroup.appendChild(heartCanvas);
+const hCtx = heartCanvas.getContext('2d');
+let scaleH = 1, hSize = 300, hDpr = 1;
 function computeScale(){
-  const size = heartWrap.clientWidth || 300;
-  const targetPx = size*0.8;
-  scaleH = targetPx / Math.max(boxW,boxH);
+  hSize = heartWrap.clientWidth || 300;
+  hDpr = Math.min(window.devicePixelRatio || 1, 2);
+  heartCanvas.width = Math.round(hSize*hDpr);
+  heartCanvas.height = Math.round(hSize*hDpr);
+  scaleH = (hSize*0.8) / Math.max(boxW,boxH);
 }
 computeScale();
 window.addEventListener('resize', computeScale);
 
+/* Dibujo del punto (brillo + perlita) hecho una sola vez y reutilizado */
+const dotSprite = document.createElement('canvas');
+dotSprite.width = dotSprite.height = 64;
+(function(){
+  const c = dotSprite.getContext('2d');
+  let g = c.createRadialGradient(32,32,6,32,32,32);
+  g.addColorStop(0,'rgba(255,90,120,0.55)');
+  g.addColorStop(1,'rgba(255,90,120,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(32,32,32,0,Math.PI*2); c.fill();
+  g = c.createRadialGradient(27,27,1,32,32,12);
+  g.addColorStop(0,'#ffffff'); g.addColorStop(0.45,'#ff3b5c'); g.addColorStop(1,'#8f0b2b');
+  c.fillStyle = g; c.beginPath(); c.arc(32,32,12,0,Math.PI*2); c.fill();
+})();
+
+const dots = [];
 for(let i=0;i<N_DOTS;i++){
-  const el = document.createElement('div');
-  el.className = 'heart-dot';
-  const size = (3.2+Math.random()*2.6);
-  el.style.width = size+'px';
-  el.style.height = size+'px';
-  el.style.marginLeft = (-size/2)+'px';
-  el.style.marginTop = (-size/2)+'px';
-  el.style.animationDelay = (i*0.012)+'s';
-  dotGroup.appendChild(el);
-  dots.push({ el, t0:(i/N_DOTS)*Math.PI*2 });
+  dots.push({ t0:(i/N_DOTS)*Math.PI*2, size:(3.2+Math.random()*2.6)*2.67, delay:i*0.012 });
 }
 
-let heartStartTime = null;
-const HEART_SPEED = 0.35; // radianes por segundo
+let heartRaf = null, heartLast = null, heartTime = 0, heartInView = true;
 function animateHeart(ts){
-  if(!heartStartTime) heartStartTime = ts;
-  const elapsed = (ts-heartStartTime)/1000;
+  if(heartLast === null) heartLast = ts;
+  heartTime += (ts-heartLast)/1000;
+  heartLast = ts;
+  hCtx.setTransform(hDpr,0,0,hDpr,0,0);
+  hCtx.clearRect(0,0,hSize,hSize);
+  const cx = hSize/2, cy = hSize/2;
   for(let i=0;i<dots.length;i++){
     const d = dots[i];
-    const t = d.t0 + elapsed*HEART_SPEED;
-    const p = heartPoint(t);
-    d.el.style.transform = `translate3d(${(p.x*scaleH).toFixed(2)}px, ${(p.y*scaleH).toFixed(2)}px, 0)`;
+    const a = Math.min(1, Math.max(0, (heartTime - d.delay)/0.6));   // aparecen de a poquito
+    if(a <= 0) continue;
+    const p = heartPoint(d.t0 + heartTime*HEART_SPEED);
+    hCtx.globalAlpha = a;
+    hCtx.drawImage(dotSprite, cx + p.x*scaleH - d.size/2, cy + p.y*scaleH - d.size/2, d.size, d.size);
   }
-  requestAnimationFrame(animateHeart);
+  hCtx.globalAlpha = 1;
+  heartRaf = requestAnimationFrame(animateHeart);
 }
-requestAnimationFrame(animateHeart);
+/* El corazón solo se anima cuando se puede ver: no mientras la puerta de
+   preguntas lo tapa, ni con la pestaña oculta, ni cuando ya bajaste de la portada. */
+function updateHeartRun(){
+  const shouldRun = heartInView && !document.hidden && gateEl.style.display === 'none';
+  if(shouldRun && !heartRaf){ heartRaf = requestAnimationFrame(animateHeart); }
+  else if(!shouldRun && heartRaf){ cancelAnimationFrame(heartRaf); heartRaf = null; heartLast = null; }
+}
+if('IntersectionObserver' in window){
+  new IntersectionObserver(es=>{ heartInView = es[0].isIntersecting; updateHeartRun(); }).observe(document.getElementById('inicio'));
+}
+document.addEventListener('visibilitychange', updateHeartRun);
 
 /* ---------- Contador en vivo ---------- */
 const START = new Date(2026,2,4,21,0,0); // 4 marzo 2026, 9:00pm (mes 2 = marzo, indexado en 0)
@@ -240,6 +274,7 @@ function tick(){
   document.getElementById('c-secs').textContent = pad(secs);
   checkSixMonths(now);
   checkMilestones(now);
+  updateHeartRun();
 }
 
 /* =========================================================
@@ -752,7 +787,7 @@ PHOTOS.forEach(item=>{
   const photoBox = document.createElement('div');
   photoBox.className = 'photo';
   photoBox.innerHTML = `<div class="ph">${heartIcon}</div>`;
-  loadPhoto(item, img => { photoBox.innerHTML = ''; photoBox.appendChild(img); });
+  item._load = () => loadPhoto(item, img => { photoBox.innerHTML = ''; photoBox.appendChild(img); });
 
   const month = document.createElement('div');
   month.className = 'month';
@@ -772,6 +807,23 @@ PHOTOS.forEach(item=>{
   galleryGrid.appendChild(card);
   frames.push(card);
 });
+
+/* Las fotos pesan bastante: no se descargan al abrir la página, sino cuando
+   te acercas a la sección "Momentos" (así el celular carga mucho más rápido). */
+let photosStarted = false;
+function startPhotoLoading(){
+  if(photosStarted) return;
+  photosStarted = true;
+  PHOTOS.forEach(it => it._load());
+}
+if('IntersectionObserver' in window){
+  const photoObs = new IntersectionObserver(es=>{
+    if(es.some(e=>e.isIntersecting)){ startPhotoLoading(); photoObs.disconnect(); }
+  }, { rootMargin:'350px 0px' });
+  photoObs.observe(document.getElementById('momentos'));
+}else{
+  startPhotoLoading();
+}
 
 /* =========================================================
    CARRUSEL / TODAS — la sección "Momentos" se puede ver como
@@ -896,19 +948,24 @@ if('IntersectionObserver' in window){
    la página arranca en oscuro. (El atributo data-theme del <html>
    lo pone un mini script en el <head> para que no parpadee.)
    ========================================================= */
-const themeToggle = document.getElementById('themeToggle');
+const themeToggles = document.querySelectorAll('.theme-toggle');
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 function currentTheme(){
   return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
 }
-function applyTheme(t){
-  document.documentElement.setAttribute('data-theme', t);
+function saveTheme(t){
   try{ localStorage.setItem('tema', t); }catch(e){}
-  if(themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#fff5f3' : '#0a0410');
-  themeToggle.setAttribute('aria-label', t === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
+  /* copia en cookie por si el navegador (p. ej. el de WhatsApp/Instagram) no guarda localStorage */
+  try{ document.cookie = 'tema=' + t + ';max-age=31536000;path=/;SameSite=Lax'; }catch(e){}
 }
-themeToggle.addEventListener('click', ()=> applyTheme(currentTheme() === 'light' ? 'dark' : 'light'));
-applyTheme(currentTheme());
+function applyTheme(t, save){
+  document.documentElement.setAttribute('data-theme', t);
+  if(save) saveTheme(t);
+  if(themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#fff5f3' : '#0a0410');
+  themeToggles.forEach(b => b.setAttribute('aria-label', t === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'));
+}
+themeToggles.forEach(b => b.addEventListener('click', ()=> applyTheme(currentTheme() === 'light' ? 'dark' : 'light', true)));
+applyTheme(currentTheme(), false);
 
 /* =========================================================
    GUARDAR RESPUESTAS — usa localStorage del navegador, así que
@@ -950,6 +1007,8 @@ document.getElementById('restartGateBtn').addEventListener('click', ()=>{
   gateIndex = 0;
   gateWelcomeEl.style.display = 'flex';
   gateQuizEl.style.display = 'none';
+  gateSkipBtn.classList.remove('show');
+  gateEl.classList.remove('quiz');
   window.scrollTo({top:0, behavior:'auto'});
 });
 

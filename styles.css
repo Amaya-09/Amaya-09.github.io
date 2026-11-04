@@ -93,8 +93,8 @@ h1,h2,.display{
   animation:twinkle 4s ease-in-out infinite;
 }
 @keyframes twinkle{
-  0%,100%{opacity:0.15; transform:scale(1);}
-  50%{opacity:0.95; transform:scale(1.6);}
+  0%,100%{opacity:0.15;}
+  50%{opacity:0.95;}
 }
 .shoot{
   position:absolute; width:2px; height:2px;
@@ -217,7 +217,14 @@ h1,h2,.display{
   #nav.open .nav-links{ opacity:1; visibility:visible; transform:none; pointer-events:auto; }
   .nav-links a{ padding:0.85rem 1rem; font-size:1rem; }
 }
-@media (max-width:380px){ .brand{ font-size:1.45rem; } }
+@media (max-width:380px){
+  .brand{ font-size:1.2rem; min-width:0; gap:0.4rem; }
+  .brand-heart{ display:none; }
+  .brand span{ overflow:hidden; text-overflow:ellipsis; }
+  .nav-inner{ gap:0.5rem; padding-left:38px; padding-right:0.7rem; }
+  .nav-actions{ gap:0.35rem; flex-shrink:0; }
+  .theme-toggle, .nav-burger{ width:38px; height:38px; }
+}
 
 /* =========================================================================
    SECCIONES — cada parte de la página (Inicio, Contador, Momentos,
@@ -260,10 +267,10 @@ section + section::before{
 #heartGlow{
   position:absolute; inset:-40%;
   background:radial-gradient(circle, rgba(255,60,100,0.35) 0%, rgba(255,60,100,0.08) 45%, transparent 70%);
-  filter:blur(6px);
   animation:pulse 3.6s ease-in-out infinite;
 }
 .heart-dots{ position:absolute; inset:0; }
+.heart-dots canvas{ display:block; width:100%; height:100%; }
 .heart-dot{
   position:absolute; top:50%; left:50%;
   border-radius:50%;
@@ -564,9 +571,8 @@ footer .heartmark{ color:var(--rose); font-size:0.9rem; }
   width:100%; max-width:440px; text-align:center; margin:auto;
   padding:clamp(1.8rem,6vw,2.6rem) clamp(1.2rem,5vw,2rem);
   border-radius:28px;
-  background:var(--card);
+  background:linear-gradient(165deg, rgba(255,255,255,0.07), rgba(255,255,255,0.03)), var(--bg-wine);
   border:1px solid var(--card-border);
-  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
   box-shadow:0 30px 70px rgba(0,0,0,0.5);
 }
 #gateWelcome{ display:flex; flex-direction:column; align-items:center; gap:1.4rem; }
@@ -600,10 +606,10 @@ footer .heartmark{ color:var(--rose); font-size:0.9rem; }
   30%,50%,70%{ transform:translateX(-8px); }
   40%,60%{ transform:translateX(8px); }
 }
-.gate-msg{ min-height:1.2rem; font-size:0.82rem; margin-top:0.9rem; color:var(--rose-soft); }
+.gate-msg{ min-height:1.2rem; font-size:0.84rem; margin:0.7rem 0 0.9rem; color:var(--rose-soft); }
 .gate-progress{
-  margin-top:1.6rem; font-size:0.64rem; letter-spacing:0.3em;
-  text-transform:uppercase; color:var(--muted);
+  font-size:0.64rem; letter-spacing:0.24em;
+  text-transform:uppercase; color:var(--muted); text-align:left;
 }
 
 /* Respeta a quien tiene activada la opción "reducir movimiento" */
@@ -1168,16 +1174,20 @@ footer .heartmark{ color:var(--rose); font-size:0.9rem; }
    BOTÓN "SALTAR PREGUNTA" (puerta de preguntas)
    Aparece solo desde la pregunta indicada en GATE_SKIP_FROM (script.js).
    ========================================================================= */
-.gate-skip{
-  display:none; align-self:center;
-  margin:1.1rem auto 0; padding:0.35rem 0.9rem;
-  background:none; border:1px solid transparent; border-radius:999px;
-  color:var(--muted); font-family:var(--font-ui); font-size:0.74rem; letter-spacing:0.06em;
-  cursor:pointer; opacity:0.85;
-  transition:color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
+.gate-top{
+  display:flex; align-items:center; justify-content:space-between; gap:0.6rem;
+  min-height:40px; margin-bottom:0.5rem;
 }
-.gate-skip.show{ display:block; animation:fadeUp 0.5s ease both; }
-.gate-skip:hover{ color:var(--cream); border-color:var(--card-border); opacity:1; }
+.gate-skip{
+  display:none; margin-left:auto;
+  padding:0.5rem 1.05rem; min-height:40px;
+  background:rgba(255,255,255,0.05); border:1px solid var(--card-border); border-radius:999px;
+  color:var(--cream); font-family:var(--font-ui); font-size:0.8rem; letter-spacing:0.04em;
+  cursor:pointer;
+  transition:background 0.25s ease, border-color 0.25s ease;
+}
+.gate-skip.show{ display:inline-flex; align-items:center; animation:fadeUp 0.5s ease both; }
+.gate-skip:hover{ background:rgba(255,77,115,0.14); border-color:rgba(255,77,115,0.5); }
 
 /* =========================================================================
    BOTÓN DE MODO CLARO / OSCURO (en el nav)
@@ -1221,9 +1231,9 @@ html[data-theme="light"]{
   --grad-text:linear-gradient(110deg,#d4235a 0%,#e0476f 50%,#c46a2e 100%);
 }
 
-/* Estas capas se quedan SIEMPRE oscuras (puerta de preguntas, animaciones,
-   foto grande y paneles de admin), aunque la página esté en modo claro. */
-html[data-theme="light"] #gate,
+/* Estas capas se quedan SIEMPRE oscuras (animaciones, foto grande y paneles
+   de admin), aunque la página esté en modo claro. La puerta de preguntas SÍ
+   sigue el modo que elijas. */
 html[data-theme="light"] #adminLogin,
 html[data-theme="light"] #adminPanel,
 html[data-theme="light"] #animListModal,
@@ -1280,3 +1290,54 @@ html[data-theme="light"] .car-dot::after{ background:rgba(130,40,75,0.22); }
 html[data-theme="light"] .q textarea{ background:rgba(255,255,255,0.92); }
 html[data-theme="light"] .q textarea::placeholder{ color:rgba(125,90,104,0.6); }
 html[data-theme="light"] footer{ border-top-color:rgba(130,40,75,0.12); }
+
+
+/* =========================================================================
+   PUERTA DE PREGUNTAS — botón de modo claro/oscuro, modo claro y celular
+   ========================================================================= */
+.gate-theme{
+  position:absolute; top:0.9rem; right:0.9rem; z-index:2;
+}
+html[data-theme="light"] #gate{
+  background:
+    radial-gradient(60% 50% at 15% 10%, rgba(255,77,115,0.22), transparent 62%),
+    radial-gradient(50% 45% at 90% 85%, rgba(180,140,255,0.2), transparent 62%),
+    linear-gradient(180deg,#fff8f6 0%, #ffeff1 60%, #ffe6ec 100%);
+}
+html[data-theme="light"] .gate-box{
+  background:rgba(255,255,255,0.85);
+  box-shadow:0 24px 60px rgba(130,40,75,0.14);
+}
+html[data-theme="light"] #gate .gate-input{ background:rgba(255,255,255,0.95); }
+html[data-theme="light"] .gate-skip{ background:rgba(255,255,255,0.7); }
+
+/* En celular, mientras se responden las preguntas, la tarjeta se pega arriba
+   para que el teclado no tape el campo, "Continuar" ni "Saltar pregunta". */
+@media (max-width:600px), (max-height:640px){
+  #gate.quiz{ align-items:flex-start; padding-top:clamp(1rem,7vh,3.5rem); }
+  #gate.quiz .gate-box{ margin:0 auto; }
+  #gate.quiz .gate-theme{ display:none; }   /* en celular, durante las preguntas, se oculta para no estorbar (se puede cambiar en la pantalla de bienvenida) */
+}
+
+/* =========================================================================
+   OPTIMIZACIÓN PARA CELULAR
+   Quita los efectos "vidrio" (desenfoque), que son pesados en celulares, y
+   algunos adornos que gastan batería. En pantallas grandes se mantienen.
+   ========================================================================= */
+@media (max-width:760px){
+  #nav{ -webkit-backdrop-filter:none; backdrop-filter:none; background:rgba(10,4,16,0.94); }
+  html[data-theme="light"] #nav,
+  html[data-theme="light"] #nav.scrolled{ background:rgba(255,246,244,0.97); }
+  .unit, .qa-card, .car-btn{ -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .car-btn{ background:rgba(20,6,26,0.82); }
+  html[data-theme="light"] .car-btn{ background:rgba(255,255,255,0.92); }
+  .shoot{ display:none; }
+  .frame{ box-shadow:0 10px 24px rgba(0,0,0,0.3); }
+  html[data-theme="light"] .frame{ box-shadow:0 8px 20px rgba(130,40,75,0.12); }
+  .gallery.view-carousel{ -webkit-mask-image:none; mask-image:none; }
+}
+
+@media (max-height:700px){
+  .gate-q{ margin:0.6rem 0 1rem; font-size:clamp(1.15rem,4.2vw,1.45rem); }
+  .gate-box{ padding-top:1.2rem; padding-bottom:1.4rem; }
+}
