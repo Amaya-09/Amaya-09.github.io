@@ -37,6 +37,11 @@ const ADMIN_PASS = 'Hanna_1050';
    de los 6 meses. EDITA este nombre si quieres cambiarlo. */
 const GUEST_NAME = 'Hannah';
 
+/* A partir de qué pregunta aparece el botón pequeño "Saltar pregunta".
+   3 = aparece después de pasar la tercera pregunta (en la 4ª en adelante).
+   Cámbialo a otro número si quieres que aparezca antes o después. */
+const GATE_SKIP_FROM = 3;
+
 function normalize(str){
   return str.toString().trim().toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -50,6 +55,7 @@ const gateQEl = document.getElementById('gateQ');
 const gateInput = document.getElementById('gateInput');
 const gateMsg = document.getElementById('gateMsg');
 const gateProgress = document.getElementById('gateProgress');
+const gateSkipBtn = document.getElementById('gateSkipBtn');
 
 function startGateQuiz(){
   gateWelcomeEl.style.display = 'none';
@@ -65,27 +71,34 @@ function showGateQuestion(){
   gateProgress.textContent = `Pregunta ${gateIndex + 1} de ${GATE_QUESTIONS.length}`;
   gateInput.value = '';
   gateMsg.textContent = '';
+  gateSkipBtn.classList.toggle('show', gateIndex >= GATE_SKIP_FROM); // botón "Saltar" desde la 4ª pregunta
   gateInput.focus();
+}
+
+/* Pasa a la siguiente pregunta (o abre la página si era la última) */
+function nextGateQuestion(){
+  gateIndex++;
+  if(gateIndex >= GATE_QUESTIONS.length){
+    passGate();
+  }else{
+    showGateQuestion();
+  }
 }
 
 function checkGate(){
   const val = normalize(gateInput.value);
   const ok = GATE_QUESTIONS[gateIndex].answers.some(a => normalize(a) === val);
   if(ok){
-    gateIndex++;
-    if(gateIndex >= GATE_QUESTIONS.length){
-      passGate();
-    }else{
-      showGateQuestion();
-    }
+    nextGateQuestion();
   }else{
+    /* Si se equivoca, se queda en la MISMA pregunta (ya no vuelve al inicio) */
     gateInput.classList.add('shake');
-    gateMsg.textContent = 'No es correcto... volvamos a empezar.';
+    gateMsg.textContent = 'No es correcto... inténtalo de nuevo.';
     setTimeout(()=>{
       gateInput.classList.remove('shake');
-      gateIndex = 0;
-      showGateQuestion();
-    }, 900);
+      gateInput.focus();
+      gateInput.select();
+    }, 500);
   }
 }
 
@@ -96,6 +109,8 @@ function passGate(){
 }
 
 document.getElementById('gateBtn').addEventListener('click', checkGate);
+gateSkipBtn.addEventListener('click', nextGateQuestion);
+gateInput.addEventListener('input', ()=>{ gateMsg.textContent = ''; });
 gateInput.addEventListener('keydown', e => { if(e.key === 'Enter') checkGate(); });
 
 /* La página siempre arranca desde cero: ya no se recuerda si la puerta
@@ -107,6 +122,7 @@ gateEl.classList.remove('gate-hidden');
 gateIndex = 0;
 gateWelcomeEl.style.display = 'flex';
 gateQuizEl.style.display = 'none';
+gateSkipBtn.classList.remove('show');
 
 /* ---------- Estrellas de fondo ---------- */
 const starsContainer = document.getElementById('stars');
@@ -735,7 +751,7 @@ PHOTOS.forEach(item=>{
 
   const photoBox = document.createElement('div');
   photoBox.className = 'photo';
-  photoBox.innerHTML = `<div class="ph">${heartIcon}`;
+  photoBox.innerHTML = `<div class="ph">${heartIcon}</div>`;
   loadPhoto(item, img => { photoBox.innerHTML = ''; photoBox.appendChild(img); });
 
   const month = document.createElement('div');
@@ -873,6 +889,26 @@ if('IntersectionObserver' in window){
   });
 }
 
+
+/* =========================================================
+   MODO CLARO / OSCURO — el botón del nav (sol / luna) cambia el
+   tema de la página y se recuerda en este navegador. Por defecto
+   la página arranca en oscuro. (El atributo data-theme del <html>
+   lo pone un mini script en el <head> para que no parpadee.)
+   ========================================================= */
+const themeToggle = document.getElementById('themeToggle');
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+function currentTheme(){
+  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+}
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  try{ localStorage.setItem('tema', t); }catch(e){}
+  if(themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#fff5f3' : '#0a0410');
+  themeToggle.setAttribute('aria-label', t === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
+}
+themeToggle.addEventListener('click', ()=> applyTheme(currentTheme() === 'light' ? 'dark' : 'light'));
+applyTheme(currentTheme());
 
 /* =========================================================
    GUARDAR RESPUESTAS — usa localStorage del navegador, así que

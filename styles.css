@@ -1163,3 +1163,120 @@ footer .heartmark{ color:var(--rose); font-size:0.9rem; }
 /* hito todavía no cumplido y nunca visto: se muestra pero no se puede abrir */
 .anim-list-locked{ opacity:0.4; cursor:not-allowed; }
 .anim-list-close-row{ margin-top:0.4rem; }
+
+/* =========================================================================
+   BOTÓN "SALTAR PREGUNTA" (puerta de preguntas)
+   Aparece solo desde la pregunta indicada en GATE_SKIP_FROM (script.js).
+   ========================================================================= */
+.gate-skip{
+  display:none; align-self:center;
+  margin:1.1rem auto 0; padding:0.35rem 0.9rem;
+  background:none; border:1px solid transparent; border-radius:999px;
+  color:var(--muted); font-family:var(--font-ui); font-size:0.74rem; letter-spacing:0.06em;
+  cursor:pointer; opacity:0.85;
+  transition:color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
+}
+.gate-skip.show{ display:block; animation:fadeUp 0.5s ease both; }
+.gate-skip:hover{ color:var(--cream); border-color:var(--card-border); opacity:1; }
+
+/* =========================================================================
+   BOTÓN DE MODO CLARO / OSCURO (en el nav)
+   ========================================================================= */
+.nav-actions{ display:flex; align-items:center; gap:0.5rem; }
+.nav-links{ margin-left:auto; }
+.theme-toggle{
+  width:42px; height:42px; padding:0;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:12px; border:1px solid var(--card-border);
+  background:var(--card); color:var(--cream);
+  cursor:pointer;
+  transition:background 0.25s ease, transform 0.2s ease;
+}
+.theme-toggle:hover{ background:rgba(255,77,115,0.18); }
+.theme-toggle:active{ transform:scale(0.92); }
+.theme-toggle svg{ width:20px; height:20px; }
+.theme-toggle .icon-moon{ display:none; }
+html[data-theme="light"] .theme-toggle .icon-sun{ display:none; }
+html[data-theme="light"] .theme-toggle .icon-moon{ display:block; }
+@media (max-width:760px){ .nav-actions{ margin-left:auto; } }
+
+/* =========================================================================
+   MODO CLARO
+   Se activa cuando <html> tiene data-theme="light". Solo cambia colores:
+   las variables de arriba (--cream = texto, --bg-deep = fondo, etc.) y
+   unos pocos ajustes puntuales. Para retocar el modo claro, edita acá.
+   ========================================================================= */
+html{ background:var(--bg-deep); }
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg-deep:#fff5f3;
+  --bg-wine:#ffffff;
+  --rose-soft:#d12a62;
+  --gold:#a8642c;
+  --cream:#3b1526;       /* en modo claro, el "cream" es el color del TEXTO (vino oscuro) */
+  --muted:#7d5a68;
+  --glass:rgba(255,255,255,0.6);
+  --card:rgba(255,255,255,0.72);
+  --card-border:rgba(130,40,75,0.13);
+  --grad-text:linear-gradient(110deg,#d4235a 0%,#e0476f 50%,#c46a2e 100%);
+}
+
+/* Estas capas se quedan SIEMPRE oscuras (puerta de preguntas, animaciones,
+   foto grande y paneles de admin), aunque la página esté en modo claro. */
+html[data-theme="light"] #gate,
+html[data-theme="light"] #adminLogin,
+html[data-theme="light"] #adminPanel,
+html[data-theme="light"] #animListModal,
+html[data-theme="light"] #sixMonths,
+html[data-theme="light"] #milestoneOverlay,
+html[data-theme="light"] #lightbox{
+  color-scheme:dark;
+  --bg-deep:#0a0410;
+  --bg-wine:#22091a;
+  --rose-soft:#ff8aa3;
+  --gold:#f4c9a0;
+  --cream:#f7ecdf;
+  --muted:#c9a8b3;
+  --glass:rgba(255,255,255,0.05);
+  --card:rgba(255,255,255,0.045);
+  --card-border:rgba(255,255,255,0.09);
+  --grad-text:linear-gradient(110deg,#ff6f95 0%,#ffb3a7 55%,#f4c9a0 100%);
+  color:var(--cream);
+}
+
+/* Fondo */
+html[data-theme="light"] #stars{
+  background:
+    radial-gradient(60% 50% at 12% 8%,  rgba(255,77,115,0.20), transparent 62%),
+    radial-gradient(50% 45% at 92% 28%, rgba(180,140,255,0.18), transparent 62%),
+    radial-gradient(70% 55% at 50% 105%, rgba(244,201,160,0.35), transparent 62%),
+    linear-gradient(180deg,#fff8f6 0%, #ffeff1 55%, #ffe6ec 100%);
+}
+html[data-theme="light"] .star{ background:#e58aa5; }
+html[data-theme="light"] .shoot{ display:none; }
+
+/* Nav */
+html[data-theme="light"] #nav{ background:rgba(255,246,244,0.72); }
+html[data-theme="light"] #nav.scrolled{ background:rgba(255,246,244,0.92); border-bottom-color:rgba(130,40,75,0.12); }
+@media (max-width:760px){
+  html[data-theme="light"] .nav-links{ background:#fffafa; box-shadow:0 20px 50px rgba(130,40,75,0.18); }
+}
+
+/* Tarjetas, botones y campos */
+html[data-theme="light"] .btn-ghost,
+html[data-theme="light"] footer .reset-btn{ background:rgba(255,255,255,0.75); }
+html[data-theme="light"] .unit,
+html[data-theme="light"] .quote-card,
+html[data-theme="light"] .qa-card,
+html[data-theme="light"] .story-box{ box-shadow:0 10px 28px rgba(130,40,75,0.08); }
+html[data-theme="light"] .unit .num{ text-shadow:none; }
+html[data-theme="light"] .frame{
+  background:rgba(255,255,255,0.88);
+  box-shadow:0 14px 32px rgba(130,40,75,0.13);
+}
+html[data-theme="light"] .frame .photo{ background:linear-gradient(160deg,#fbe3ea,#f3d3df); }
+html[data-theme="light"] .car-btn{ background:rgba(255,255,255,0.88); box-shadow:0 6px 16px rgba(130,40,75,0.15); }
+html[data-theme="light"] .car-dot::after{ background:rgba(130,40,75,0.22); }
+html[data-theme="light"] .q textarea{ background:rgba(255,255,255,0.92); }
+html[data-theme="light"] .q textarea::placeholder{ color:rgba(125,90,104,0.6); }
+html[data-theme="light"] footer{ border-top-color:rgba(130,40,75,0.12); }
