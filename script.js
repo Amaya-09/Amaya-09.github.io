@@ -658,9 +658,9 @@ const PHOTOS = [
   { file:'foto6.jpeg', month:'Agosto 2026',   caption:'Seis meses, un solo corazón.',
     note:'Y llegamos a agosto: seis meses de nosotros. Seis meses de aprender a querernos mejor cada día, de reír, de crecer juntos y de construir algo que se siente cada vez más de los dos. Feliz seis meses, mi amor — esto apenas empieza.' },
   { file:'foto7.jpg', month:'Septiembre 2026', caption:'Siete meses juntos.',
-    note:'Escribe aquí el recuerdo de septiembre.' },
+    note:'Siete meses, increible como puede pasar el tiempo de rapido, este tiempo ha sido demasiado valioso a pesar de todas las cosas, las tristezas, los llantos, los enojos, las ironias y los momentos de orgullo, y sabes porque? porque encima de todo eso ha estado el amor, gracias a eso Hemos podido seguir adelnate y espero que ese amor siempre prevalezca.' },
   { file:'foto8.jpg', month:'Octubre 2026', caption:'Ocho meses juntos.',
-    note:'Escribe aquí el recuerdo de octubre.' },
+    note:'Que alegre y que increible es este camino que hemos recorrido juntos, cada día nos sorprende con pequeñas cosas que hacen que nuestro amor crezca aún más. Se que no todo ha sido color de rosas, pero este camino a tu lado ha sido como caminar sobre una.' },
 ];
 
 const galleryGrid = document.getElementById('gallery-grid');
@@ -735,7 +735,7 @@ PHOTOS.forEach(item=>{
 
   const photoBox = document.createElement('div');
   photoBox.className = 'photo';
-  photoBox.innerHTML = `<div class="ph">${heartIcon}<span>Sube tu foto</span></div>`;
+  photoBox.innerHTML = `<div class="ph">${heartIcon}`;
   loadPhoto(item, img => { photoBox.innerHTML = ''; photoBox.appendChild(img); });
 
   const month = document.createElement('div');
