@@ -712,6 +712,8 @@ const PHOTOS = [
     note:'Siete meses, increible como puede pasar el tiempo de rapido, este tiempo ha sido demasiado valioso a pesar de todas las cosas, las tristezas, los llantos, los enojos, las ironias y los momentos de orgullo, y sabes porque? porque encima de todo eso ha estado el amor, gracias a eso Hemos podido seguir adelnate y espero que ese amor siempre prevalezca.' },
   { file:'foto8.jpg', month:'Octubre 2026', caption:'Ocho meses juntos.',
     note:'Que alegre y que increible es este camino que hemos recorrido juntos, cada día nos sorprende con pequeñas cosas que hacen que nuestro amor crezca aún más. Se que no todo ha sido color de rosas, pero este camino a tu lado ha sido como caminar sobre una.' },
+  { file:'foto9.jpg', month:'Noviembre 2026', caption:'Nueve meses juntos.',
+    note:'Escribe aquí el recuerdo de noviembre.' },
 ];
 
 const galleryGrid = document.getElementById('gallery-grid');
@@ -966,6 +968,272 @@ function applyTheme(t, save){
 }
 themeToggles.forEach(b => b.addEventListener('click', ()=> applyTheme(currentTheme() === 'light' ? 'dark' : 'light', true)));
 applyTheme(currentTheme(), false);
+
+/* =========================================================
+   JUEGOS — Memorama, Tres en raya y Atrapa corazones.
+   Cada juego es independiente. Para cambiar las cartas del memorama,
+   edita MEM_EMOJIS; para cambiar la duración del juego de atrapar,
+   edita CATCH_DURATION.
+   ========================================================= */
+const gameTabs = Array.from(document.querySelectorAll('.game-tabs [data-game]'));
+gameTabs.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const name = btn.dataset.game;
+    gameTabs.forEach(b=>{
+      const on = b === btn;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.game-panel').forEach(p=>{ p.hidden = p.id !== 'game-' + name; });
+    document.dispatchEvent(new CustomEvent('game:switch'));   // frena el juego de atrapar si estaba corriendo
+  });
+});
+function shuffleArr(a){
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+/* ---------- 1) MEMORAMA ---------- */
+(function(){
+  const MEM_EMOJIS = ['💖','🌹','🍫','🎬','🌙','🍓','🎁','🦋'];
+  const grid = document.getElementById('memGrid');
+  const movesEl = document.getElementById('memMoves');
+  const pairsEl = document.getElementById('memPairs');
+  const bestEl = document.getElementById('memBest');
+  const msgEl = document.getElementById('memMsg');
+  let first = null, lock = false, moves = 0, found = 0, best = null;
+  try{ best = parseInt(localStorage.getItem('memorama-mejor'), 10) || null; }catch(e){}
+  bestEl.textContent = best || '—';
+
+  function newGame(){
+    first = null; lock = false; moves = 0; found = 0;
+    movesEl.textContent = '0';
+    pairsEl.textContent = '0/' + MEM_EMOJIS.length;
+    msgEl.textContent = '';
+    grid.innerHTML = '';
+    shuffleArr(MEM_EMOJIS.concat(MEM_EMOJIS)).forEach(emo=>{
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'mem-card';
+      c.dataset.v = emo;
+      c.setAttribute('aria-label', 'Carta boca abajo');
+      c.innerHTML = '<span class="mem-face mem-front">♥</span><span class="mem-face mem-back">' + emo + '</span>';
+      c.addEventListener('click', ()=> flip(c));
+      grid.appendChild(c);
+    });
+  }
+  function flip(c){
+    if(lock || c.classList.contains('flipped') || c.classList.contains('matched')) return;
+    c.classList.add('flipped');
+    if(!first){ first = c; return; }
+    moves++;
+    movesEl.textContent = moves;
+    if(first.dataset.v === c.dataset.v){
+      first.classList.add('matched'); c.classList.add('matched');
+      found++;
+      pairsEl.textContent = found + '/' + MEM_EMOJIS.length;
+      first = null;
+      if(found === MEM_EMOJIS.length){
+        let txt = '¡Lo lograste en ' + moves + ' movimientos! 💖';
+        if(!best || moves < best){
+          best = moves; bestEl.textContent = best;
+          try{ localStorage.setItem('memorama-mejor', String(best)); }catch(e){}
+          txt += ' ¡Nuevo récord!';
+        }
+        msgEl.textContent = txt;
+      }
+    }else{
+      lock = true;
+      const a = first; first = null;
+      setTimeout(()=>{ a.classList.remove('flipped'); c.classList.remove('flipped'); lock = false; }, 800);
+    }
+  }
+  document.getElementById('memReset').addEventListener('click', newGame);
+  newGame();
+})();
+
+/* ---------- 2) TRES EN RAYA ---------- */
+(function(){
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const cells = Array.from(document.querySelectorAll('.ttt-cell'));
+  const msgEl = document.getElementById('tttMsg');
+  const scoreH = document.getElementById('tttScoreH');
+  const scoreD = document.getElementById('tttScoreD');
+  const scoreS = document.getElementById('tttScoreS');
+  const labelH = document.getElementById('tttLabelH');
+  const labelS = document.getElementById('tttLabelS');
+  const modeBtns = Array.from(document.querySelectorAll('[data-ttt-mode]'));
+  const H = '♥', S = '★';
+  let mode = 'cpu', board, turn, starter = H, over, cpuTimer = null;
+  const scores = { [H]:0, d:0, [S]:0 };
+
+  function names(){ return mode === 'cpu' ? { [H]:'Tú', [S]:'La compu' } : { [H]:'Samuel', [S]:'Hannah' }; }
+  function renderScores(){
+    const n = names();
+    labelH.textContent = H + ' ' + n[H];
+    labelS.textContent = S + ' ' + (mode === 'cpu' ? 'Compu' : n[S]);
+    scoreH.textContent = scores[H]; scoreD.textContent = scores.d; scoreS.textContent = scores[S];
+  }
+  function winnerOf(b){
+    for(const l of LINES){
+      const [x,y,z] = l;
+      if(b[x] && b[x] === b[y] && b[x] === b[z]) return { sym:b[x], line:l };
+    }
+    return b.every(Boolean) ? { sym:null } : null;
+  }
+  function paint(){
+    cells.forEach((c,i)=>{
+      c.textContent = board[i] || '';
+      c.classList.toggle('is-heart', board[i] === H);
+      c.classList.toggle('is-star', board[i] === S);
+      c.classList.remove('win');
+      c.disabled = over || !!board[i];
+    });
+  }
+  function say(){
+    const n = names();
+    msgEl.textContent = over ? msgEl.textContent : 'Turno de ' + turn + ' ' + n[turn];
+  }
+  function newRound(){
+    clearTimeout(cpuTimer);
+    board = Array(9).fill(null);
+    over = false;
+    turn = starter;
+    starter = starter === H ? S : H;     // en cada partida empieza el otro
+    paint(); say();
+    if(mode === 'cpu' && turn === S) cpuTimer = setTimeout(cpuMove, 550);
+  }
+  function place(i){
+    board[i] = turn;
+    const res = winnerOf(board);
+    if(res){
+      over = true;
+      paint();
+      if(res.sym){
+        scores[res.sym]++;
+        res.line.forEach(k=> cells[k].classList.add('win'));
+        const n = names();
+        msgEl.textContent = (mode === 'cpu' && res.sym === H) ? '¡Ganaste! 💖' :
+                            (mode === 'cpu' ? 'Esta vez ganó la compu 🤖' : '¡Ganó ' + n[res.sym] + '! 💖');
+      }else{
+        scores.d++;
+        msgEl.textContent = '¡Empate!';
+      }
+      renderScores();
+      return;
+    }
+    turn = turn === H ? S : H;
+    paint(); say();
+    if(mode === 'cpu' && turn === S) cpuTimer = setTimeout(cpuMove, 550);
+  }
+  function lineMove(sym){
+    for(const l of LINES){
+      const v = l.map(k=>board[k]);
+      if(v.filter(x=>x===sym).length === 2 && v.includes(null)) return l[v.indexOf(null)];
+    }
+    return -1;
+  }
+  function cpuMove(){
+    if(over) return;
+    let m = -1;
+    if(Math.random() < 0.8) m = lineMove(S);                       // gana si puede
+    if(m < 0 && Math.random() < 0.7) m = lineMove(H);              // bloquea (a veces se le pasa)
+    if(m < 0 && !board[4] && Math.random() < 0.7) m = 4;
+    if(m < 0){
+      const free = board.map((v,i)=> v ? null : i).filter(i=>i !== null);
+      m = free[Math.floor(Math.random()*free.length)];
+    }
+    place(m);
+  }
+  cells.forEach((c,i)=> c.addEventListener('click', ()=>{
+    if(over || board[i] || (mode === 'cpu' && turn === S)) return;
+    place(i);
+  }));
+  modeBtns.forEach(b=> b.addEventListener('click', ()=>{
+    mode = b.dataset.tttMode;
+    modeBtns.forEach(x=> x.classList.toggle('active', x === b));
+    scores[H] = scores.d = scores[S] = 0;
+    starter = H;
+    renderScores(); newRound();
+  }));
+  document.getElementById('tttNew').addEventListener('click', newRound);
+  document.getElementById('tttResetScore').addEventListener('click', ()=>{
+    scores[H] = scores.d = scores[S] = 0; renderScores();
+  });
+  renderScores(); newRound();
+})();
+
+/* ---------- 3) ATRAPA CORAZONES ---------- */
+(function(){
+  const CATCH_DURATION = 20;   // segundos que dura cada partida
+  const arena = document.getElementById('catchArena');
+  const overlay = document.getElementById('catchOverlay');
+  const startBtn = document.getElementById('catchStart');
+  const msgEl = document.getElementById('catchMsg');
+  const timeEl = document.getElementById('catchTime');
+  const scoreEl = document.getElementById('catchScore');
+  const bestEl = document.getElementById('catchBest');
+  let running = false, score = 0, timeLeft = CATCH_DURATION, spawnTimer = null, clockTimer = null, best = 0;
+  try{ best = parseInt(localStorage.getItem('atrapa-mejor'), 10) || 0; }catch(e){}
+  bestEl.textContent = best;
+
+  function spawn(){
+    if(!running) return;
+    const bad = Math.random() < 0.18;
+    const size = 54;
+    const h = document.createElement('button');
+    h.type = 'button';
+    h.className = 'catch-heart' + (bad ? ' bad' : '');
+    h.textContent = bad ? '💔' : '♥';
+    h.setAttribute('aria-label', bad ? 'Corazón roto' : 'Corazón');
+    h.style.left = Math.random()*Math.max(0, arena.clientWidth - size) + 'px';
+    h.style.top  = Math.random()*Math.max(0, arena.clientHeight - size) + 'px';
+    function remove(){ h.classList.add('gone'); setTimeout(()=> h.remove(), 220); }
+    h.addEventListener('click', ()=>{
+      if(!running || h.dataset.hit) return;
+      h.dataset.hit = '1';
+      score = Math.max(0, score + (bad ? -2 : 1));
+      scoreEl.textContent = score;
+      remove();
+    });
+    arena.appendChild(h);
+    setTimeout(remove, 1100 - (CATCH_DURATION - timeLeft)*15);   // cada vez dura menos
+    spawnTimer = setTimeout(spawn, Math.max(300, 640 - (CATCH_DURATION - timeLeft)*14));
+  }
+  function start(){
+    running = true; score = 0; timeLeft = CATCH_DURATION;
+    scoreEl.textContent = '0'; timeEl.textContent = timeLeft;
+    overlay.classList.add('hidden');
+    arena.scrollIntoView({ block:'center', behavior:'smooth' });   // deja el área de juego completa en pantalla
+    spawn();
+    clockTimer = setInterval(()=>{
+      timeLeft--;
+      timeEl.textContent = timeLeft;
+      if(timeLeft <= 0) end(false);
+    }, 1000);
+  }
+  function end(manual){
+    if(!running) return;
+    running = false;
+    clearTimeout(spawnTimer); clearInterval(clockTimer);
+    arena.querySelectorAll('.catch-heart').forEach(x=> x.remove());
+    let txt = manual ? 'Juego detenido' : '¡Tiempo! Atrapaste ' + score + ' 💖';
+    if(!manual && score > best){
+      best = score; bestEl.textContent = best;
+      try{ localStorage.setItem('atrapa-mejor', String(best)); }catch(e){}
+      txt += ' · ¡Nuevo récord!';
+    }
+    msgEl.textContent = txt;
+    startBtn.textContent = 'Jugar otra vez';
+    overlay.classList.remove('hidden');
+  }
+  startBtn.addEventListener('click', start);
+  document.addEventListener('game:switch', ()=> end(true));
+  document.addEventListener('visibilitychange', ()=>{ if(document.hidden) end(true); });
+})();
 
 /* =========================================================
    GUARDAR RESPUESTAS — usa localStorage del navegador, así que

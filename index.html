@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
 
@@ -221,6 +221,7 @@
       <a href="#inicio" data-sec="inicio">Inicio</a>
       <a href="#contador" data-sec="contador">Contador</a>
       <a href="#momentos" data-sec="momentos">Momentos</a>
+      <a href="#juegos" data-sec="juegos">Juegos</a>
       <a href="#cuestionario" data-sec="cuestionario">Cuestionario</a>
     </nav>
     <div class="nav-actions">
@@ -298,6 +299,85 @@
   <div class="car-dots" id="carDots"></div>
 </section>
 
+<!-- ============ SECCIÓN: JUEGOS ============
+     Tres minijuegos para jugar juntos: Memorama, Tres en raya y Atrapa corazones.
+     La lógica está en script.js (busca "JUEGOS"). -->
+<section id="juegos">
+  <div class="sec-head">
+    <div class="eyebrow">Para jugar juntos</div>
+    <h2 class="display">Nuestros <em>juegos</em></h2>
+    <p class="sec-sub">Elige uno y a ver quién gana.</p>
+  </div>
+
+  <div class="view-toggle game-tabs" role="tablist" aria-label="Juegos">
+    <button class="vt-btn active" data-game="memory" role="tab" aria-selected="true">Memorama</button>
+    <button class="vt-btn" data-game="ttt" role="tab" aria-selected="false">Tres en raya</button>
+    <button class="vt-btn" data-game="catch" role="tab" aria-selected="false">Atrapa &#9829;</button>
+  </div>
+
+  <div class="game-card">
+
+    <!-- JUEGO 1: MEMORAMA -->
+    <div class="game-panel" id="game-memory">
+      <p class="game-help">Encuentra las 8 parejas con la menor cantidad de movimientos.</p>
+      <div class="game-hud">
+        <div class="game-stat"><b id="memMoves">0</b><span>Movimientos</span></div>
+        <div class="game-stat"><b id="memPairs">0/8</b><span>Parejas</span></div>
+        <div class="game-stat"><b id="memBest">&mdash;</b><span>Mejor</span></div>
+      </div>
+      <div class="mem-grid" id="memGrid"></div>
+      <div class="game-msg" id="memMsg"></div>
+      <button class="btn btn-ghost game-btn" id="memReset" type="button">Reiniciar</button>
+    </div>
+
+    <!-- JUEGO 2: TRES EN RAYA -->
+    <div class="game-panel" id="game-ttt" hidden>
+      <div class="ttt-modes" role="group" aria-label="Modo de juego">
+        <button class="ttt-mode active" data-ttt-mode="cpu" type="button">Contra la compu</button>
+        <button class="ttt-mode" data-ttt-mode="duo" type="button">De a dos</button>
+      </div>
+      <div class="game-hud">
+        <div class="game-stat"><b id="tttScoreH">0</b><span id="tttLabelH">&#9829; Tú</span></div>
+        <div class="game-stat"><b id="tttScoreD">0</b><span>Empates</span></div>
+        <div class="game-stat"><b id="tttScoreS">0</b><span id="tttLabelS">&#9733; Compu</span></div>
+      </div>
+      <div class="ttt-board" id="tttBoard">
+        <button class="ttt-cell" type="button" aria-label="Casilla 1"></button>
+        <button class="ttt-cell" type="button" aria-label="Casilla 2"></button>
+        <button class="ttt-cell" type="button" aria-label="Casilla 3"></button>
+        <button class="ttt-cell" type="button" aria-label="Casilla 4"></button>
+        <button class="ttt-cell" type="button" aria-label="Casilla 5"></button>
+        <button class="ttt-cell" type="button" aria-label="Casilla 6"></button>
+        <button class="ttt-cell" type="button" aria-label="Casilla 7"></button>
+        <button class="ttt-cell" type="button" aria-label="Casilla 8"></button>
+        <button class="ttt-cell" type="button" aria-label="Casilla 9"></button>
+      </div>
+      <div class="game-msg" id="tttMsg"></div>
+      <div class="game-actions">
+        <button class="btn btn-ghost game-btn" id="tttNew" type="button">Nueva partida</button>
+        <button class="btn btn-ghost game-btn" id="tttResetScore" type="button">Borrar marcador</button>
+      </div>
+    </div>
+
+    <!-- JUEGO 3: ATRAPA CORAZONES -->
+    <div class="game-panel" id="game-catch" hidden>
+      <p class="game-help">Toca los &#9829; antes de que desaparezcan. Cuidado con los &#128148;: te quitan puntos.</p>
+      <div class="game-hud">
+        <div class="game-stat"><b id="catchTime">20</b><span>Segundos</span></div>
+        <div class="game-stat"><b id="catchScore">0</b><span>Puntos</span></div>
+        <div class="game-stat"><b id="catchBest">0</b><span>Mejor</span></div>
+      </div>
+      <div class="catch-arena" id="catchArena">
+        <div class="catch-overlay" id="catchOverlay">
+          <div class="catch-overlay-text" id="catchMsg">&iexcl;Prepárate!</div>
+          <button class="save-btn" id="catchStart" type="button">Empezar</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
 <!-- ============ SECCIÓN 4: CUESTIONARIO ============ -->
 <section id="cuestionario">
   <div class="sec-head">
@@ -343,6 +423,6 @@
   </div>
 </footer>
 
-<script src="script.js?v=15"></script>
+<script src="script.js?v=16"></script>
 </body>
 </html>

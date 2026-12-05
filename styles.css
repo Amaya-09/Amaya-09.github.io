@@ -1341,3 +1341,133 @@ html[data-theme="light"] .gate-skip{ background:rgba(255,255,255,0.7); }
   .gate-q{ margin:0.6rem 0 1rem; font-size:clamp(1.15rem,4.2vw,1.45rem); }
   .gate-box{ padding-top:1.2rem; padding-bottom:1.4rem; }
 }
+
+/* =========================================================================
+   JUEGOS — Memorama, Tres en raya y Atrapa corazones
+   ========================================================================= */
+.game-tabs{ flex-wrap:wrap; justify-content:center; max-width:100%; border-radius:26px; }
+.game-card{
+  width:100%; max-width:560px;
+  padding:clamp(1.1rem,4vw,2rem);
+  border-radius:var(--radius);
+  background:var(--card);
+  border:1px solid var(--card-border);
+}
+.game-panel[hidden]{ display:none !important; }
+.game-help{ margin:0 0 1rem; color:var(--muted); font-size:0.92rem; }
+.game-hud{ display:flex; justify-content:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.4rem; }
+.game-stat{
+  min-width:92px; padding:0.55rem 0.8rem;
+  border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid var(--card-border);
+}
+.game-stat b{
+  display:block; font-family:'Cormorant Garamond',serif; font-weight:600;
+  font-size:1.6rem; line-height:1.1; color:var(--cream);
+}
+.game-stat span{ font-size:0.6rem; letter-spacing:0.16em; text-transform:uppercase; color:var(--rose-soft); }
+.game-msg{ min-height:1.6rem; margin:0.6rem 0 0.8rem; color:var(--gold); font-size:0.95rem; font-weight:500; }
+.game-actions{ display:flex; flex-wrap:wrap; justify-content:center; gap:0.6rem; }
+.game-btn{ padding:0.6rem 1.3rem; font-size:0.84rem; }
+
+/* ---- Memorama ---- */
+.mem-grid{
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(0.4rem,2vw,0.7rem);
+  width:100%; max-width:380px; margin:1rem auto 0;
+  perspective:900px;
+}
+.mem-card{
+  position:relative; aspect-ratio:1; padding:0; border:0; background:none;
+  cursor:pointer; transform-style:preserve-3d;
+  transition:transform 0.45s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.mem-card.flipped, .mem-card.matched{ transform:rotateY(180deg); }
+.mem-face{
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:14px;
+  -webkit-backface-visibility:hidden; backface-visibility:hidden;
+  font-size:clamp(1.5rem,7.5vw,2.2rem);
+}
+.mem-front{
+  background:var(--grad-btn); color:rgba(255,255,255,0.85);
+  border:1px solid rgba(255,255,255,0.14);
+  box-shadow:0 6px 16px rgba(220,42,96,0.25);
+}
+.mem-back{
+  transform:rotateY(180deg);
+  background:linear-gradient(160deg,rgba(255,255,255,0.14),rgba(255,255,255,0.05));
+  border:1px solid var(--card-border);
+}
+.mem-card.matched .mem-back{ background:rgba(255,77,115,0.2); border-color:rgba(255,77,115,0.55); }
+
+/* ---- Tres en raya ---- */
+.ttt-modes{ display:inline-flex; gap:0.3rem; padding:4px; margin-bottom:1rem; border-radius:999px; background:rgba(255,255,255,0.04); border:1px solid var(--card-border); }
+.ttt-mode{
+  border:0; background:transparent; color:var(--muted);
+  padding:0.5rem 1.1rem; border-radius:999px; font-size:0.82rem; font-weight:500; cursor:pointer;
+  transition:background 0.3s ease, color 0.3s ease;
+}
+.ttt-mode.active{ background:var(--grad-btn); color:#fff; }
+.ttt-board{
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.5rem;
+  width:min(100%,300px); margin:1rem auto 0;
+}
+.ttt-cell{
+  aspect-ratio:1; padding:0;
+  border-radius:16px; border:1px solid var(--card-border); background:rgba(255,255,255,0.04);
+  font-size:clamp(2rem,10vw,2.8rem); line-height:1; color:var(--cream);
+  cursor:pointer; -webkit-tap-highlight-color:transparent;
+  transition:background 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+}
+.ttt-cell:hover:not(:disabled){ background:rgba(255,77,115,0.12); }
+.ttt-cell:active:not(:disabled){ transform:scale(0.95); }
+.ttt-cell:disabled{ cursor:default; }
+.ttt-cell.is-heart{ color:var(--rose); }
+.ttt-cell.is-star{ color:var(--gold); }
+.ttt-cell.win{ background:rgba(255,77,115,0.22); border-color:rgba(255,77,115,0.7); animation:pulse 1s ease-in-out infinite; }
+
+/* ---- Atrapa corazones ---- */
+.catch-arena{
+  position:relative; width:100%; max-width:480px; height:min(46vh,320px); min-height:220px;
+  margin:1rem auto 0; overflow:hidden; border-radius:18px;
+  background:radial-gradient(circle at 50% 40%, rgba(255,77,115,0.14), rgba(255,255,255,0.03) 70%);
+  border:1px solid var(--card-border);
+  touch-action:manipulation; -webkit-user-select:none; user-select:none;
+}
+.catch-overlay{
+  position:absolute; inset:0; z-index:2;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1rem;
+  padding:1rem; text-align:center;
+  background:rgba(10,4,16,0.55);
+  transition:opacity 0.3s ease;
+}
+html[data-theme="light"] .catch-overlay{ background:rgba(255,245,243,0.8); }
+.catch-overlay.hidden{ opacity:0; pointer-events:none; }
+.catch-overlay-text{ font-family:'Cormorant Garamond',serif; font-size:clamp(1.3rem,5vw,1.7rem); }
+.catch-heart{
+  position:absolute; width:54px; height:54px; padding:0;
+  border:0; background:none; font-size:2.3rem; line-height:1; color:var(--rose);
+  text-shadow:0 0 14px rgba(255,77,115,0.6);
+  cursor:pointer; -webkit-tap-highlight-color:transparent;
+  animation:catchIn 0.2s ease;
+  transition:opacity 0.2s ease, transform 0.2s ease;
+}
+.catch-heart.bad{ font-size:1.9rem; text-shadow:none; }
+.catch-heart.gone{ opacity:0; transform:scale(0.4); pointer-events:none; }
+@keyframes catchIn{ from{ opacity:0; transform:scale(0.3); } to{ opacity:1; transform:scale(1); } }
+
+/* ---- Modo claro ---- */
+html[data-theme="light"] .game-card{ box-shadow:0 10px 28px rgba(130,40,75,0.08); }
+html[data-theme="light"] .game-stat,
+html[data-theme="light"] .ttt-modes,
+html[data-theme="light"] .ttt-cell{ background:rgba(255,255,255,0.8); }
+html[data-theme="light"] .mem-back{ background:#ffffff; }
+html[data-theme="light"] .mem-card.matched .mem-back{ background:#ffe3ea; }
+html[data-theme="light"] .catch-arena{ background:radial-gradient(circle at 50% 40%, rgba(255,77,115,0.14), rgba(255,255,255,0.6) 70%); }
+
+@media (max-width:480px){
+  .game-stat{ min-width:84px; padding:0.5rem 0.55rem; }
+  .game-tabs .vt-btn{ padding:0.5rem 0.9rem; font-size:0.8rem; }
+}
