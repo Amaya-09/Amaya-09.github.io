@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body class="subpage">
 
@@ -47,6 +47,9 @@
       <a href="index.html#momentos">Momentos</a>
       <a href="juegos.html" class="active" aria-current="page">Juegos</a>
       <a href="cuestionario.html">Cuestionario</a>
+      <a href="cuenta.html">Cuenta</a>
+      <a href="mensajes.html">Mensajes</a>
+      <a href="admin.html">Admin</a>
     </nav>
     <div class="nav-actions">
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambiar a modo claro" title="Modo claro / oscuro">
@@ -139,6 +142,7 @@
     </div>
 
   </div>
+  <div class="social-card leaderboard-card"><div class="leaderboard-head"><div><div class="eyebrow">Mejores resultados</div><h3>Marcador global</h3></div><select id="leaderboardGame" aria-label="Juego del marcador"><option value="memory">Memoria · menos movimientos</option><option value="catch">Atrapa corazones · más puntos</option><option value="ttt">Triqui · más victorias</option></select></div><ol id="globalLeaderboard" class="leaderboard-list"></ol><p id="leaderboardStatus" class="social-status">Inicia sesión y consigue una puntuación para aparecer aquí.</p></div>
 </section>
 
 </main>
@@ -150,8 +154,9 @@
   </div>
 </footer>
 
-<script src="recuerdos.js?v=19"></script>
-<script src="comun.js?v=19"></script>
-<script src="juegos.js?v=19"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="site-db.js"></script><script src="access-guard.js"></script>
+<script src="recuerdos.js?v=20"></script>
+<script src="comun.js?v=20"></script>
+<script src="juegos.js?v=20"></script>
 </body>
 </html>

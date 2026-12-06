@@ -5,6 +5,31 @@
    edita CATCH_DURATION.
    ========================================================= */
 const gameTabs = Array.from(document.querySelectorAll('.game-tabs [data-game]'));
+const boardStatus = document.getElementById('leaderboardStatus');
+const boardEl = document.getElementById('globalLeaderboard');
+const boardSelect = document.getElementById('leaderboardGame');
+async function saveScore(game, score){
+  if(!window.SiteDB?.ready) return;
+  const state=await SiteDB.approved();
+  if(state.error){ if(boardStatus) boardStatus.textContent='Inicia sesión con una cuenta aprobada para guardar puntuaciones.'; return; }
+  const {error}=await SiteDB.client.rpc('record_game_score',{game,result:score});
+  if(error){if(boardStatus)boardStatus.textContent='No se pudo guardar el resultado: '+error.message;return;}
+  if(boardStatus)boardStatus.textContent='Puntuación guardada para @'+state.profile.username+'.';
+  loadLeaderboard();
+}
+async function loadLeaderboard(){
+  if(!boardEl||!boardSelect||!window.SiteDB?.ready)return;
+  const game=boardSelect.value;const state=await SiteDB.approved();
+  if(state.error){boardStatus.textContent='Inicia sesión con una cuenta aprobada para ver el marcador global.';boardEl.replaceChildren();return;}
+  const order=game==='memory';
+  const {data,error}=await SiteDB.client.from('game_scores').select('score,user_id,profiles(username)').eq('game_key',game).order('score',{ascending:order}).limit(10);
+  boardEl.replaceChildren();if(error){boardStatus.textContent='No se pudo cargar el marcador.';return;}
+  const rows=(data||[]).map(r=>({name:r.profiles?.username||'usuario',score:r.score}));
+  rows.forEach((r,i)=>{const li=document.createElement('li');li.textContent=(i+1)+'. @'+r.name+' — '+r.score+(game==='memory'?' movimientos':game==='ttt'?' victorias':' puntos');boardEl.appendChild(li)});
+  if(!rows.length)boardStatus.textContent='Todavía no hay puntuaciones para este juego.';
+}
+if(boardSelect)boardSelect.addEventListener('change',loadLeaderboard);
+loadLeaderboard();
 gameTabs.forEach(btn=>{
   btn.addEventListener('click', ()=>{
     const name = btn.dataset.game;
@@ -139,6 +164,7 @@ function shuffleArr(a){
           txt += ' ¡Nuevo récord!';
         }
         msgEl.textContent = txt;
+        saveScore('memory',moves);
       }
       showTimer = setTimeout(()=> showZoom(items[c.dataset.v]), 450);   // deja ver el giro de la carta primero
     }else{
@@ -220,6 +246,7 @@ function shuffleArr(a){
         const n = names();
         msgEl.textContent = (mode === 'cpu' && res.sym === H) ? '¡Ganaste! 💖' :
                             (mode === 'cpu' ? 'Esta vez ganó la compu 🤖' : '¡Ganó ' + n[res.sym] + '! 💖');
+        if(res.sym===H) saveScore('ttt',1);
       }else{
         scores.d++;
         msgEl.textContent = '¡Empate!';
@@ -328,6 +355,7 @@ function shuffleArr(a){
       try{ localStorage.setItem('atrapa-mejor', String(best)); }catch(e){}
       txt += ' · ¡Nuevo récord!';
     }
+    if(!manual) saveScore('catch',score);
     msgEl.textContent = txt;
     startBtn.textContent = 'Jugar otra vez';
     overlay.classList.remove('hidden');

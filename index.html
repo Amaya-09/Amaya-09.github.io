@@ -31,7 +31,7 @@
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 
@@ -44,7 +44,7 @@
 <div id="adminLogin">
   <div class="admin-box">
     <div class="eyebrow">Acceso admin</div>
-    <input type="text" id="adminUser" class="gate-input" placeholder="Usuario" autocomplete="off">
+    <input type="email" id="adminUser" class="gate-input" placeholder="Correo de administrador" autocomplete="username">
     <input type="password" id="adminPass" class="gate-input" placeholder="Contraseña" autocomplete="off">
     <div class="admin-actions">
       <button class="save-btn" id="adminLoginBtn">Entrar</button>
@@ -236,6 +236,9 @@
       <a href="#momentos" data-sec="momentos">Momentos</a>
       <a href="juegos.html">Juegos</a>
       <a href="cuestionario.html">Cuestionario</a>
+      <a href="cuenta.html">Cuenta</a>
+      <a href="mensajes.html">Mensajes</a>
+      <a href="admin.html">Admin</a>
     </nav>
     <div class="nav-actions">
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambiar a modo claro" title="Modo claro / oscuro">
@@ -323,8 +326,9 @@
   </div>
 </footer>
 
-<script src="recuerdos.js?v=19"></script>
-<script src="comun.js?v=19"></script>
-<script src="script.js?v=19"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="site-db.js"></script><script src="access-guard.js"></script>
+<script src="recuerdos.js?v=20"></script>
+<script src="comun.js?v=20"></script>
+<script src="script.js?v=20"></script>
 </body>
 </html>

@@ -27,8 +27,6 @@ const GATE_QUESTIONS = [
    que abra el archivo script.js puede llegar a verla — no la uses
    para nada que necesite seguridad real, es solo para vos.
    ========================================================= */
-const ADMIN_USER = 'Amaya';
-const ADMIN_PASS = 'Samuel';
 
 /* Nombre de tu novia — si lo escribe en el campo "Eres tú, mi amor?"
    se saltan las preguntas y puede volver a ver la página las veces que
@@ -869,8 +867,7 @@ document.getElementById('resetBtn').addEventListener('click', ()=>{
 /* =========================================================
    PANEL DE ADMINISTRADOR
    - Botón escondido (arriba a la izquierda, casi invisible).
-   - Al hacer click pide usuario/contraseña (ver ADMIN_USER y
-     ADMIN_PASS arriba del todo del archivo).
+   - El acceso real se valida con Supabase Auth y el rol de administrador.
    - Si entra bien: salta la puerta de preguntas (sin marcarla
      como "superada" para siempre — es solo para esta sesión,
      así que a Hannah le sigue apareciendo la puerta normal) y
@@ -896,8 +893,11 @@ function openAdminLogin(){
 }
 function closeAdminLogin(){ adminLoginEl.classList.remove('show'); }
 
-function tryAdminLogin(){
-  if(adminUserIn.value === ADMIN_USER && adminPassIn.value === ADMIN_PASS){
+async function tryAdminLogin(){
+  if(!window.SiteDB?.ready){adminMsg.textContent='Primero configura la conexión con Supabase.';return;}
+  const {error}=await SiteDB.client.auth.signInWithPassword({email:adminUserIn.value.trim(),password:adminPassIn.value});
+  const state=error?null:await SiteDB.profile();
+  if(state?.profile?.role==='admin'&&state.profile.approved&&!state.profile.suspended){
     try{ sessionStorage.setItem('puerta-sesion','admin'); }catch(e){}
     closeAdminLogin();
     adminPanel.classList.add('show');
@@ -908,7 +908,8 @@ function tryAdminLogin(){
     gateEl.classList.add('gate-hidden');
     setTimeout(()=>{ gateEl.style.display = 'none'; }, 700);
   }else{
-    adminMsg.textContent = 'Usuario o contraseña incorrectos.';
+    adminMsg.textContent = error?'Correo o contraseña incorrectos.':'Esta cuenta no tiene permisos de administrador.';
+    if(!error) await SiteDB.client.auth.signOut();
     adminPassIn.value = '';
   }
 }
@@ -969,9 +970,12 @@ if(document.documentElement.classList.contains('skip-gate')){
   document.body.style.overflow = '';
   gateEl.style.display = 'none';
   gateEl.classList.add('gate-hidden');
-  if(modoSesion === 'guest' || modoSesion === 'admin'){
+  if(modoSesion === 'guest'){
     if(previewBtn) previewBtn.style.display = 'inline-block';
   }
-  if(modoSesion === 'admin') adminPanel.classList.add('show');
+  if(modoSesion === 'admin' && window.SiteDB?.ready) SiteDB.profile().then(state=>{
+    if(state.profile?.role==='admin'&&state.profile.approved&&!state.profile.suspended){adminPanel.classList.add('show');if(previewBtn)previewBtn.style.display='inline-block';}
+    else{sessionStorage.removeItem('puerta-sesion');}
+  });
   document.documentElement.classList.remove('skip-gate');   // ya aplicado: el resto funciona normal
 }
