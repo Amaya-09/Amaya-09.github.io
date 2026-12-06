@@ -611,6 +611,8 @@ html.admin-session-check #gate{ visibility:hidden; }
   font-size:0.64rem; letter-spacing:0.24em;
   text-transform:uppercase; color:var(--muted); text-align:left;
 }
+.gate-skip{display:none;align-self:center;margin-top:.35rem}
+.gate-skip.show{display:inline-flex}
 
 /* Respeta a quien tiene activada la opción "reducir movimiento" */
 @media (prefers-reduced-motion: reduce){

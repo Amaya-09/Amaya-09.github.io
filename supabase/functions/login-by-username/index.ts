@@ -82,8 +82,23 @@ Deno.serve(async (req: Request) => {
   const email = userData.user?.email;
   if (userError || !email) return json({ ok: false, message: "El nick o la contraseña no son correctos." }, 200, origin);
 
-  const { data: loginData, error: loginError } = await auth.auth.signInWithPassword({ email, password });
-  if (loginError || !loginData.session) {
+  const normalizedPassword = password.toLowerCase();
+  const attempts = [...new Set([normalizedPassword, password])];
+  let loginData: { session: typeof auth.auth | null } | null = null;
+  for (const candidate of attempts) {
+    const result = await auth.auth.signInWithPassword({ email, password: candidate });
+    if (!result.error && result.data.session) {
+      loginData = result.data;
+      // Al entrar correctamente con una contraseña antigua, normalízala para
+      // que desde ahora se acepte igual escrita en mayúsculas o minúsculas.
+      if (candidate !== normalizedPassword) {
+        const { error: updateError } = await auth.auth.updateUser({ password: normalizedPassword });
+        if (updateError) console.error("login-by-username could not normalize an existing password");
+      }
+      break;
+    }
+  }
+  if (!loginData?.session) {
     return json({ ok: false, message: "El nick o la contraseña no son correctos." }, 200, origin);
   }
 

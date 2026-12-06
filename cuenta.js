@@ -43,7 +43,8 @@
     if(!SiteDB.ready){say('Falta conectar Supabase. Revisa la configuración del proyecto.',true);return;}
     submit.disabled=true;
     try{
-      const username=$('username').value.trim(), password=$('password').value;
+      const username=$('username').value.trim(), enteredPassword=$('password').value;
+      const password=registering?enteredPassword.toLowerCase():enteredPassword;
       if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)) throw new Error('El nick debe tener de 3 a 20 letras, números o guion bajo.');
       if(registering){
         const {data:available,error:checkError}=await SiteDB.client.rpc('is_username_available',{p_username:username});

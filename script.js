@@ -32,6 +32,7 @@ const gateQEl = document.getElementById('gateQ');
 const gateInput = document.getElementById('gateInput');
 const gateMsg = document.getElementById('gateMsg');
 const gateProgress = document.getElementById('gateProgress');
+const gateSkipBtn = document.getElementById('gateSkipBtn');
 
 /* En celular NO se enfoca el campo solo: si se enfocara, el teclado se abriría
    enseguida y taparía el botón de "Saltar pregunta". En PC sí se enfoca. */
@@ -47,11 +48,19 @@ function startGateQuiz(){
 }
 document.getElementById('gateWelcomeBtn').addEventListener('click', startGateQuiz);
 
+/* A partir de qué pregunta aparece el botón "Saltar las preguntas restantes".
+   3 = después de pasar la tercera pregunta (se ve desde la 4ª). */
+const GATE_SKIP_FROM = 3;
+
 function showGateQuestion(){
   gateQEl.textContent = GATE_QUESTIONS[gateIndex].q;
   gateProgress.textContent = `Pregunta ${gateIndex + 1} de ${GATE_QUESTIONS.length}`;
   gateInput.value = '';
   gateMsg.textContent = '';
+  /* Se muestra/oculta directamente (sin depender de las reglas del CSS) */
+  const showSkip = gateIndex >= GATE_SKIP_FROM;
+  gateSkipBtn.classList.toggle('show', showSkip);
+  gateSkipBtn.style.display = showSkip ? 'inline-flex' : 'none';
   if(CAN_AUTOFOCUS) gateInput.focus();
 }
 
@@ -89,6 +98,7 @@ function passGate(){
 }
 
 document.getElementById('gateBtn').addEventListener('click', checkGate);
+gateSkipBtn.addEventListener('click', passGate);
 gateInput.addEventListener('input', ()=>{ gateMsg.textContent = ''; });
 gateInput.addEventListener('keydown', e => { if(e.key === 'Enter') checkGate(); });
 
