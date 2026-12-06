@@ -1,6 +1,4 @@
-/* Configura estos datos desde Supabase > Connect. La publishable key es pública;
-   nunca pegues aquí una secret key o service_role key. */
 window.SUPABASE_CONFIG = {
-  url: '',
-  publishableKey: ''
+  url: 'https://mxekguvhhaadyhvkeesk.supabase.co',
+  publishableKey: 'https://mxekguvhhaadyhvkeesk.supabase.co'
 };
