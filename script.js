@@ -28,7 +28,7 @@ const GATE_QUESTIONS = [
    para nada que necesite seguridad real, es solo para vos.
    ========================================================= */
 const ADMIN_USER = 'Amaya';
-const ADMIN_PASS = 'Hanna_1050';
+const ADMIN_PASS = 'Samuel';
 
 /* Nombre de tu novia — si lo escribe en el campo "Eres tú, mi amor?"
    se saltan las preguntas y puede volver a ver la página las veces que
@@ -713,7 +713,7 @@ const PHOTOS = [
   { file:'foto8.jpg', month:'Octubre 2026', caption:'Ocho meses juntos.',
     note:'Que alegre y que increible es este camino que hemos recorrido juntos, cada día nos sorprende con pequeñas cosas que hacen que nuestro amor crezca aún más. Se que no todo ha sido color de rosas, pero este camino a tu lado ha sido como caminar sobre una.' },
   { file:'foto9.jpg', month:'Noviembre 2026', caption:'Nueve meses juntos.',
-    note:'Escribe aquí el recuerdo de noviembre.' },
+    note:'Ya 9 meses es increible como pasa el tiempo, y pensar que hace un año estabamos pasando nuestra primera navidad sin ser nada.' },
 ];
 
 const galleryGrid = document.getElementById('gallery-grid');
@@ -771,7 +771,7 @@ function loadPhoto(item, onOk){
     const img = new Image();
     img.decoding = 'async';
     img.alt = 'Samuel y Hannah — ' + item.month;
-    img.onload  = () => { item.src = 'fotos/' + cands[idx]; onOk(img); };
+    img.onload  = () => { item.src = 'fotos/' + cands[idx]; onOk(img); document.dispatchEvent(new Event('photo:loaded')); };
     img.onerror = () => { i++; tryNext(); };
     img.src = 'fotos/' + cands[idx];
   })();
@@ -996,35 +996,84 @@ function shuffleArr(a){
   return a;
 }
 
-/* ---------- 1) MEMORAMA ---------- */
+/* ---------- 1) MEMORAMA (con tus fotos) ----------
+   Las cartas usan las fotos de PHOTOS (8 al azar en cada partida).
+   Si alguna foto no existe todavía, esa pareja usa un emoji de MEM_EMOJIS.
+   Cuando sacas una pareja, la foto aparece en grande MEM_ZOOM_MS milisegundos. */
 (function(){
+  const PAIRS = 8;
+  const MEM_ZOOM_MS = 2000;       // cuánto dura la foto en grande (2000 = 2 segundos)
   const MEM_EMOJIS = ['💖','🌹','🍫','🎬','🌙','🍓','🎁','🦋'];
   const grid = document.getElementById('memGrid');
   const movesEl = document.getElementById('memMoves');
   const pairsEl = document.getElementById('memPairs');
   const bestEl = document.getElementById('memBest');
   const msgEl = document.getElementById('memMsg');
+  const zoomEl = document.getElementById('memZoom');
+  const zoomPhoto = document.getElementById('memZoomPhoto');
+  const zoomMonth = document.getElementById('memZoomMonth');
+  const zoomCaption = document.getElementById('memZoomCaption');
   let first = null, lock = false, moves = 0, found = 0, best = null;
+  let items = {}, zoomTimer = null, showTimer = null, rebuildTimer = null;
   try{ best = parseInt(localStorage.getItem('memorama-mejor'), 10) || null; }catch(e){}
   bestEl.textContent = best || '—';
 
+  /* 8 parejas: fotos que ya cargaron + emojis para completar si faltan */
+  function buildDeck(){
+    const deck = shuffleArr(PHOTOS.filter(p => p.src)).slice(0, PAIRS)
+      .map(p => ({ id:p.file, src:p.src, month:p.month, caption:p.caption }));
+    const emojis = shuffleArr(MEM_EMOJIS.slice());
+    while(deck.length < PAIRS){ const e = emojis.pop(); deck.push({ id:e, emoji:e }); }
+    return deck;
+  }
   function newGame(){
+    hideZoom(true);
     first = null; lock = false; moves = 0; found = 0;
     movesEl.textContent = '0';
-    pairsEl.textContent = '0/' + MEM_EMOJIS.length;
+    pairsEl.textContent = '0/' + PAIRS;
     msgEl.textContent = '';
     grid.innerHTML = '';
-    shuffleArr(MEM_EMOJIS.concat(MEM_EMOJIS)).forEach(emo=>{
+    items = {};
+    const deck = buildDeck();
+    deck.forEach(it => items[it.id] = it);
+    shuffleArr(deck.concat(deck)).forEach(it=>{
       const c = document.createElement('button');
       c.type = 'button';
       c.className = 'mem-card';
-      c.dataset.v = emo;
+      c.dataset.v = it.id;
       c.setAttribute('aria-label', 'Carta boca abajo');
-      c.innerHTML = '<span class="mem-face mem-front">♥</span><span class="mem-face mem-back">' + emo + '</span>';
+      const back = it.src
+        ? '<img src="' + it.src + '" alt="" draggable="false" decoding="async">'
+        : it.emoji;
+      c.innerHTML = '<span class="mem-face mem-front">♥</span><span class="mem-face mem-back">' + back + '</span>';
       c.addEventListener('click', ()=> flip(c));
       grid.appendChild(c);
     });
   }
+
+  /* Foto en grande tras sacar una pareja */
+  function showZoom(it){
+    zoomPhoto.innerHTML = it.src
+      ? '<img src="' + it.src + '" alt="">'
+      : '<div class="memzoom-emoji">' + it.emoji + '</div>';
+    zoomMonth.textContent = it.month || '';
+    zoomCaption.textContent = it.caption || '';
+    zoomEl.classList.add('show');
+    zoomEl.setAttribute('aria-hidden', 'false');
+    clearTimeout(zoomTimer);
+    zoomTimer = setTimeout(()=> hideZoom(false), MEM_ZOOM_MS);
+  }
+  function hideZoom(silent){
+    clearTimeout(zoomTimer); clearTimeout(showTimer);
+    if(zoomEl.classList.contains('show')){
+      zoomEl.classList.remove('show');
+      zoomEl.setAttribute('aria-hidden', 'true');
+    }
+    if(!silent) lock = false;
+  }
+  zoomEl.addEventListener('click', ()=> hideZoom(false));          // tocar la foto la cierra antes
+  document.addEventListener('game:switch', ()=> hideZoom(false));
+
   function flip(c){
     if(lock || c.classList.contains('flipped') || c.classList.contains('matched')) return;
     c.classList.add('flipped');
@@ -1032,11 +1081,12 @@ function shuffleArr(a){
     moves++;
     movesEl.textContent = moves;
     if(first.dataset.v === c.dataset.v){
-      first.classList.add('matched'); c.classList.add('matched');
+      const a = first; first = null;
+      a.classList.add('matched'); c.classList.add('matched');
       found++;
-      pairsEl.textContent = found + '/' + MEM_EMOJIS.length;
-      first = null;
-      if(found === MEM_EMOJIS.length){
+      pairsEl.textContent = found + '/' + PAIRS;
+      lock = true;                                                  // bloqueado mientras se ve la foto grande
+      if(found === PAIRS){
         let txt = '¡Lo lograste en ' + moves + ' movimientos! 💖';
         if(!best || moves < best){
           best = moves; bestEl.textContent = best;
@@ -1045,6 +1095,7 @@ function shuffleArr(a){
         }
         msgEl.textContent = txt;
       }
+      showTimer = setTimeout(()=> showZoom(items[c.dataset.v]), 450);   // deja ver el giro de la carta primero
     }else{
       lock = true;
       const a = first; first = null;
@@ -1052,6 +1103,19 @@ function shuffleArr(a){
     }
   }
   document.getElementById('memReset').addEventListener('click', newGame);
+
+  /* Las fotos se descargan de a poco: si aún no empiezas a jugar, se rearma el tablero con las nuevas */
+  document.addEventListener('photo:loaded', ()=>{
+    clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(()=>{ if(moves === 0 && !first && !lock) newGame(); }, 400);
+  });
+  /* Asegura que las fotos estén cargando cuando te acercas a Juegos (aunque saltes desde el menú) */
+  if('IntersectionObserver' in window){
+    const gObs = new IntersectionObserver(es=>{
+      if(es.some(e=>e.isIntersecting)){ startPhotoLoading(); gObs.disconnect(); }
+    }, { rootMargin:'350px 0px' });
+    gObs.observe(document.getElementById('juegos'));
+  }
   newGame();
 })();
 
