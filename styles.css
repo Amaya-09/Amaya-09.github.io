@@ -1516,3 +1516,15 @@ html[data-theme="light"] .catch-arena{ background:radial-gradient(circle at 50% 
   margin-top:0.2rem; padding:0 0.6rem;
   font-family:'Cormorant Garamond',serif; font-style:italic; font-size:1.2rem; color:#f7ecdf;
 }
+
+
+/* =========================================================================
+   PÁGINAS APARTE (juegos.html y cuestionario.html)
+   ========================================================================= */
+.subpage main > section:first-child{
+  justify-content:flex-start;
+  padding-top:calc(var(--nav-h) + 2.4rem);
+  min-height:calc(100vh - 150px); min-height:calc(100svh - 150px);
+}
+.subpage .nav-links a.active{ color:var(--cream); background:rgba(255,77,115,0.18); }
+.subpage footer .btn{ text-transform:none; letter-spacing:0.02em; }
