@@ -1371,9 +1371,9 @@ html[data-theme="light"] .gate-skip{ background:rgba(255,255,255,0.7); }
 
 /* ---- Memorama ---- */
 .mem-grid{
-  display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));   /* las columnas reales las pone juegos.js según la cantidad de cartas */
   gap:clamp(0.4rem,2vw,0.7rem);
-  width:100%; max-width:380px; margin:1rem auto 0;
+  width:100%; max-width:340px; margin:1rem auto 0;
   perspective:900px;
 }
 .mem-card{
@@ -1528,3 +1528,6 @@ html[data-theme="light"] .catch-arena{ background:radial-gradient(circle at 50% 
 }
 .subpage .nav-links a.active{ color:var(--cream); background:rgba(255,77,115,0.18); }
 .subpage footer .btn{ text-transform:none; letter-spacing:0.02em; }
+
+/* Al volver desde Juegos/Cuestionario no se vuelve a mostrar la puerta de preguntas */
+html.skip-gate #gate{ display:none !important; }

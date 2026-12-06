@@ -18,7 +18,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=18">
+<script>
+/* ¿Vienes de Juegos/Cuestionario (o del botón "atrás") y ya pasaste la puerta en esta visita? Entonces no se vuelve a pedir. */
+(function(){
+  try{
+    var modo = sessionStorage.getItem('puerta-sesion');
+    var volver = sessionStorage.getItem('volver-inicio') === '1';
+    sessionStorage.removeItem('volver-inicio');
+    var n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var atras = n && n.type === 'back_forward';
+    if(modo && (volver || atras)) document.documentElement.classList.add('skip-gate');
+  }catch(e){}
+})();
+</script>
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 
@@ -310,8 +323,8 @@
   </div>
 </footer>
 
-<script src="recuerdos.js?v=18"></script>
-<script src="comun.js?v=18"></script>
-<script src="script.js?v=18"></script>
+<script src="recuerdos.js?v=19"></script>
+<script src="comun.js?v=19"></script>
+<script src="script.js?v=19"></script>
 </body>
 </html>

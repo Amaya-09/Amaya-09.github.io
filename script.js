@@ -107,6 +107,7 @@ function checkGate(){
 }
 
 function passGate(){
+  try{ sessionStorage.setItem('puerta-sesion','quiz'); }catch(e){}     // recuerda que ya pasó la puerta en esta visita
   document.body.style.overflow = '';
   gateEl.classList.add('gate-hidden');
   setTimeout(()=>{ gateEl.style.display = 'none'; }, 700);
@@ -838,7 +839,7 @@ setGalleryView(galleryView);
 
 /* ---------- VOLVER A INICIO (solo reabre la puerta) ---------- */
 document.getElementById('restartGateBtn').addEventListener('click', ()=>{
-  try{ localStorage.removeItem('puerta-superada'); }catch(e){}
+  try{ localStorage.removeItem('puerta-superada'); sessionStorage.removeItem('puerta-sesion'); }catch(e){}
   gateEl.style.display = 'flex';
   gateEl.classList.remove('gate-hidden');
   document.body.style.overflow = 'hidden';
@@ -856,6 +857,7 @@ document.getElementById('resetBtn').addEventListener('click', ()=>{
   if(!seguro) return;
   try{
     localStorage.removeItem('puerta-superada');
+    sessionStorage.removeItem('puerta-sesion');
     localStorage.removeItem('hannah-respuestas');
     localStorage.removeItem('seis-meses-mostrado');
     MILESTONES.forEach(m=> localStorage.removeItem('hito-'+m.key+'-mostrado'));
@@ -896,6 +898,7 @@ function closeAdminLogin(){ adminLoginEl.classList.remove('show'); }
 
 function tryAdminLogin(){
   if(adminUserIn.value === ADMIN_USER && adminPassIn.value === ADMIN_PASS){
+    try{ sessionStorage.setItem('puerta-sesion','admin'); }catch(e){}
     closeAdminLogin();
     adminPanel.classList.add('show');
     if(previewBtn) previewBtn.style.display = 'inline-block'; // solo visible en modo admin
@@ -914,6 +917,7 @@ function tryAdminLogin(){
    footer para repetir la animación — sin panel de administrador. */
 function tryGuestEntry(){
   if(normalize(guestNameIn.value) === normalize(GUEST_NAME)){
+    try{ sessionStorage.setItem('puerta-sesion','guest'); }catch(e){}
     closeAdminLogin();
     if(previewBtn) previewBtn.style.display = 'inline-block'; // puede repetir la animación de los 6 meses
     document.body.style.overflow = '';
@@ -952,3 +956,22 @@ document.getElementById('adminLogout').addEventListener('click', ()=>{
   if(previewBtn) previewBtn.style.display = 'none'; // se esconde de nuevo al cerrar sesión
   document.getElementById('restartGateBtn').click(); // al dejar de ser admin, vuelve todo al inicio
 });
+
+/* =========================================================
+   VOLVER DESDE JUEGOS / CUESTIONARIO — si ya pasaste la puerta en
+   esta visita, al regresar a esta página no se vuelve a pedir.
+   (El <head> de index.html marca la página con "skip-gate".)
+   Si recargas la página o la abres de nuevo, la puerta aparece otra vez.
+   ========================================================= */
+if(document.documentElement.classList.contains('skip-gate')){
+  let modoSesion = null;
+  try{ modoSesion = sessionStorage.getItem('puerta-sesion'); }catch(e){}
+  document.body.style.overflow = '';
+  gateEl.style.display = 'none';
+  gateEl.classList.add('gate-hidden');
+  if(modoSesion === 'guest' || modoSesion === 'admin'){
+    if(previewBtn) previewBtn.style.display = 'inline-block';
+  }
+  if(modoSesion === 'admin') adminPanel.classList.add('show');
+  document.documentElement.classList.remove('skip-gate');   // ya aplicado: el resto funciona normal
+}

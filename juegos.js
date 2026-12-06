@@ -26,13 +26,13 @@ function shuffleArr(a){
 }
 
 /* ---------- 1) MEMORAMA (con tus fotos) ----------
-   Las cartas usan las fotos de PHOTOS (8 al azar en cada partida).
+   Las cartas usan TODAS las fotos de PHOTOS: una pareja por cada foto (con 9 fotos, 9 parejas).
    Si alguna foto no existe todavía, esa pareja usa un emoji de MEM_EMOJIS.
    Cuando sacas una pareja, la foto aparece en grande MEM_ZOOM_MS milisegundos. */
 (function(){
-  const PAIRS = 8;
+  const PAIRS = Math.max(2, PHOTOS.length);     // una pareja por foto: si agregas fotos en recuerdos.js, el juego crece solo
   const MEM_ZOOM_MS = 2000;       // cuánto dura la foto en grande (2000 = 2 segundos)
-  const MEM_EMOJIS = ['💖','🌹','🍫','🎬','🌙','🍓','🎁','🦋'];
+  const MEM_EMOJIS = ['💖','🌹','🍫','🎬','🌙','🍓','🎁','🦋','🌷','✨','🍰','🎶'];
   const grid = document.getElementById('memGrid');
   const movesEl = document.getElementById('memMoves');
   const pairsEl = document.getElementById('memPairs');
@@ -44,10 +44,13 @@ function shuffleArr(a){
   const zoomCaption = document.getElementById('memZoomCaption');
   let first = null, lock = false, moves = 0, found = 0, best = null;
   let items = {}, zoomTimer = null, showTimer = null, rebuildTimer = null;
-  try{ best = parseInt(localStorage.getItem('memorama-mejor'), 10) || null; }catch(e){}
+  const BEST_KEY = 'memorama-mejor-' + PAIRS;     // el récord es por cantidad de parejas
+  try{ best = parseInt(localStorage.getItem(BEST_KEY), 10) || null; }catch(e){}
+  const countEl = document.getElementById('memPairCount');
+  if(countEl) countEl.textContent = PAIRS;
   bestEl.textContent = best || '—';
 
-  /* 8 parejas: fotos que ya cargaron + emojis para completar si faltan */
+  /* Una pareja por foto: las que ya cargaron + emojis para completar si falta alguna */
   function buildDeck(){
     const deck = shuffleArr(PHOTOS.filter(p => p.src)).slice(0, PAIRS)
       .map(p => ({ id:p.file, src:p.src, month:p.month, caption:p.caption }));
@@ -55,7 +58,20 @@ function shuffleArr(a){
     while(deck.length < PAIRS){ const e = emojis.pop(); deck.push({ id:e, emoji:e }); }
     return deck;
   }
+  /* Columnas del tablero según la cantidad de cartas (con 18 cartas: 6 en PC y 3 en celular) */
+  const wideMq = window.matchMedia('(min-width:600px)');
+  function setMemColumns(){
+    const total = PAIRS * 2;
+    const options = wideMq.matches ? [6,5,4,3] : [3,4,2];
+    const cols = options.find(n => total % n === 0) || options[0];
+    grid.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))';
+    grid.style.maxWidth = (wideMq.matches ? cols*84 : 340) + 'px';
+  }
+  if(wideMq.addEventListener) wideMq.addEventListener('change', setMemColumns);
+  else if(wideMq.addListener) wideMq.addListener(setMemColumns);
+
   function newGame(){
+    setMemColumns();
     hideZoom(true);
     first = null; lock = false; moves = 0; found = 0;
     movesEl.textContent = '0';
@@ -119,7 +135,7 @@ function shuffleArr(a){
         let txt = '¡Lo lograste en ' + moves + ' movimientos! 💖';
         if(!best || moves < best){
           best = moves; bestEl.textContent = best;
-          try{ localStorage.setItem('memorama-mejor', String(best)); }catch(e){}
+          try{ localStorage.setItem(BEST_KEY, String(best)); }catch(e){}
           txt += ' ¡Nuevo récord!';
         }
         msgEl.textContent = txt;

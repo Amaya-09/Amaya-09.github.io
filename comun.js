@@ -112,3 +112,14 @@ function applyTheme(t, save){
 themeToggles.forEach(b => b.addEventListener('click', ()=> applyTheme(currentTheme() === 'light' ? 'dark' : 'light', true)));
 applyTheme(currentTheme(), false);
 
+/* =========================================================
+   Al volver a la página principal desde Juegos o Cuestionario,
+   se avisa a index.html para que NO vuelva a pedir la puerta de
+   preguntas (solo se pide al entrar de nuevo a la página).
+   ========================================================= */
+document.addEventListener('click', e=>{
+  const a = e.target.closest && e.target.closest('a[href]');
+  if(a && /^index\.html(#.*)?$/.test(a.getAttribute('href'))){
+    try{ sessionStorage.setItem('volver-inicio','1'); }catch(err){}
+  }
+});
