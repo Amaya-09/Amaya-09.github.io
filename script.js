@@ -19,27 +19,6 @@ const GATE_QUESTIONS = [
   { q: 'SIX MONTHS', answers: ['Construir'] },
 ];
 
-/* =========================================================
-   ACCESO DE ADMINISTRADOR — edita el usuario y la contraseña.
-   Con esto se puede entrar sin responder las preguntas y usar
-   los accesos rápidos del panel de admin (ver más abajo).
-   OJO: esto es solo una traba simple en el navegador, cualquiera
-   que abra el archivo script.js puede llegar a verla — no la uses
-   para nada que necesite seguridad real, es solo para vos.
-   ========================================================= */
-
-/* Nombre de tu novia — si lo escribe en el campo "Eres tú, mi amor?"
-   se saltan las preguntas y puede volver a ver la página las veces que
-   quiera, pero NO obtiene el panel de administrador: solo se le muestra
-   el corazoncito escondido del pie de página para repetir la animación
-   de los 6 meses. EDITA este nombre si quieres cambiarlo. */
-const GUEST_NAME = 'Hannah';
-
-/* A partir de qué pregunta aparece el botón pequeño "Saltar pregunta".
-   3 = aparece después de pasar la tercera pregunta (en la 4ª en adelante).
-   Cámbialo a otro número si quieres que aparezca antes o después. */
-const GATE_SKIP_FROM = 3;
-
 function normalize(str){
   return str.toString().trim().toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -53,7 +32,6 @@ const gateQEl = document.getElementById('gateQ');
 const gateInput = document.getElementById('gateInput');
 const gateMsg = document.getElementById('gateMsg');
 const gateProgress = document.getElementById('gateProgress');
-const gateSkipBtn = document.getElementById('gateSkipBtn');
 
 /* En celular NO se enfoca el campo solo: si se enfocara, el teclado se abriría
    enseguida y taparía el botón de "Saltar pregunta". En PC sí se enfoca. */
@@ -74,7 +52,6 @@ function showGateQuestion(){
   gateProgress.textContent = `Pregunta ${gateIndex + 1} de ${GATE_QUESTIONS.length}`;
   gateInput.value = '';
   gateMsg.textContent = '';
-  gateSkipBtn.classList.toggle('show', gateIndex >= GATE_SKIP_FROM); // botón "Saltar" desde la 4ª pregunta
   if(CAN_AUTOFOCUS) gateInput.focus();
 }
 
@@ -112,7 +89,6 @@ function passGate(){
 }
 
 document.getElementById('gateBtn').addEventListener('click', checkGate);
-gateSkipBtn.addEventListener('click', nextGateQuestion);
 gateInput.addEventListener('input', ()=>{ gateMsg.textContent = ''; });
 gateInput.addEventListener('keydown', e => { if(e.key === 'Enter') checkGate(); });
 
@@ -125,7 +101,6 @@ gateEl.classList.remove('gate-hidden');
 gateIndex = 0;
 gateWelcomeEl.style.display = 'flex';
 gateQuizEl.style.display = 'none';
-gateSkipBtn.classList.remove('show');
 gateEl.classList.remove('quiz');
 
 /* =========================================================
@@ -844,7 +819,6 @@ document.getElementById('restartGateBtn').addEventListener('click', ()=>{
   gateIndex = 0;
   gateWelcomeEl.style.display = 'flex';
   gateQuizEl.style.display = 'none';
-  gateSkipBtn.classList.remove('show');
   gateEl.classList.remove('quiz');
   window.scrollTo({top:0, behavior:'auto'});
 });
@@ -864,118 +838,42 @@ document.getElementById('resetBtn').addEventListener('click', ()=>{
 });
 
 
-/* =========================================================
-   PANEL DE ADMINISTRADOR
-   - Botón escondido (arriba a la izquierda, casi invisible).
-   - El acceso real se valida con Supabase Auth y el rol de administrador.
-   - Si entra bien: salta la puerta de preguntas (sin marcarla
-     como "superada" para siempre — es solo para esta sesión,
-     así que a Hannah le sigue apareciendo la puerta normal) y
-     abre un panelcito con accesos rápidos.
-   ========================================================= */
-const adminTrigger  = document.getElementById('adminTrigger');
-const adminLoginEl  = document.getElementById('adminLogin');
-const adminUserIn   = document.getElementById('adminUser');
-const adminPassIn   = document.getElementById('adminPass');
-const adminMsg      = document.getElementById('adminMsg');
-const adminPanel    = document.getElementById('adminPanel');
-const guestNameIn   = document.getElementById('guestName');
-const guestMsg      = document.getElementById('guestMsg');
-
-function openAdminLogin(){
-  adminLoginEl.classList.add('show');
-  adminUserIn.value = '';
-  adminPassIn.value = '';
-  adminMsg.textContent = '';
-  guestNameIn.value = '';
-  guestMsg.textContent = '';
-  adminUserIn.focus();
-}
-function closeAdminLogin(){ adminLoginEl.classList.remove('show'); }
-
-async function tryAdminLogin(){
-  if(!window.SiteDB?.ready){adminMsg.textContent='Primero configura la conexión con Supabase.';return;}
-  const {error}=await SiteDB.client.auth.signInWithPassword({email:adminUserIn.value.trim(),password:adminPassIn.value});
-  const state=error?null:await SiteDB.profile();
-  if(state?.profile?.role==='admin'&&state.profile.approved&&!state.profile.suspended){
-    try{ sessionStorage.setItem('puerta-sesion','admin'); }catch(e){}
-    closeAdminLogin();
-    adminPanel.classList.add('show');
-    if(previewBtn) previewBtn.style.display = 'inline-block'; // solo visible en modo admin
-    // Salta la puerta visualmente nada más (solo para esta sesión de admin);
-    // al recargar o cerrar sesión de admin, todo vuelve a empezar desde cero.
-    document.body.style.overflow = '';
-    gateEl.classList.add('gate-hidden');
-    setTimeout(()=>{ gateEl.style.display = 'none'; }, 700);
-  }else{
-    adminMsg.textContent = error?'Correo o contraseña incorrectos.':'Esta cuenta no tiene permisos de administrador.';
-    if(!error) await SiteDB.client.auth.signOut();
-    adminPassIn.value = '';
-  }
-}
-
-/* Modo invitada: solo salta las preguntas y muestra el corazón del
-   footer para repetir la animación — sin panel de administrador. */
-function tryGuestEntry(){
-  if(normalize(guestNameIn.value) === normalize(GUEST_NAME)){
-    try{ sessionStorage.setItem('puerta-sesion','guest'); }catch(e){}
-    closeAdminLogin();
-    if(previewBtn) previewBtn.style.display = 'inline-block'; // puede repetir la animación de los 6 meses
-    document.body.style.overflow = '';
-    gateEl.classList.add('gate-hidden');
-    setTimeout(()=>{ gateEl.style.display = 'none'; }, 700);
-  }else{
-    guestMsg.textContent = 'Ese no es tu nombre... inténtalo de nuevo.';
-    guestNameIn.value = '';
-  }
-}
-
-adminTrigger.addEventListener('click', openAdminLogin);
-document.getElementById('adminCancelBtn').addEventListener('click', closeAdminLogin);
-document.getElementById('adminLoginBtn').addEventListener('click', tryAdminLogin);
-document.getElementById('guestEnterBtn').addEventListener('click', tryGuestEntry);
-adminPassIn.addEventListener('keydown', e=>{ if(e.key === 'Enter') tryAdminLogin(); });
-adminUserIn.addEventListener('keydown', e=>{ if(e.key === 'Enter') adminPassIn.focus(); });
-guestNameIn.addEventListener('keydown', e=>{ if(e.key === 'Enter') tryGuestEntry(); });
-
-/* Accesos rápidos del panel — reutilizan las mismas funciones/botones
-   que ya existen en la página, para no duplicar lógica. */
-document.getElementById('adminSkipGate').addEventListener('click', ()=>{
-  document.body.style.overflow = '';
-  gateEl.classList.add('gate-hidden');
-  setTimeout(()=>{ gateEl.style.display = 'none'; }, 700);
-});
+/* El panel rápido solo aparece después de validar el rol en Supabase. */
+const adminPanel = document.getElementById('adminPanel');
 document.getElementById('adminViewAnims').addEventListener('click', ()=> openAnimList(true));
-document.getElementById('adminRestartGate').addEventListener('click', ()=>{
-  document.getElementById('restartGateBtn').click();
-});
-document.getElementById('adminResetAll').addEventListener('click', ()=>{
-  document.getElementById('resetBtn').click();
-});
-document.getElementById('adminLogout').addEventListener('click', ()=>{
-  adminPanel.classList.remove('show');
-  if(previewBtn) previewBtn.style.display = 'none'; // se esconde de nuevo al cerrar sesión
-  document.getElementById('restartGateBtn').click(); // al dejar de ser admin, vuelve todo al inicio
+document.getElementById('adminRestartGate').addEventListener('click', ()=> document.getElementById('restartGateBtn').click());
+document.getElementById('adminResetAll').addEventListener('click', ()=> document.getElementById('resetBtn').click());
+document.getElementById('adminLogout').addEventListener('click', async ()=>{
+  if(window.SiteDB?.ready) await SiteDB.client.auth.signOut();
+  location.reload();
 });
 
-/* =========================================================
-   VOLVER DESDE JUEGOS / CUESTIONARIO — si ya pasaste la puerta en
-   esta visita, al regresar a esta página no se vuelve a pedir.
-   (El <head> de index.html marca la página con "skip-gate".)
-   Si recargas la página o la abres de nuevo, la puerta aparece otra vez.
-   ========================================================= */
+/* Al volver desde otra página, conserva el paso de la puerta durante esta visita.
+   Supabase valida la cuenta admin y permite que la omita. */
 if(document.documentElement.classList.contains('skip-gate')){
-  let modoSesion = null;
-  try{ modoSesion = sessionStorage.getItem('puerta-sesion'); }catch(e){}
   document.body.style.overflow = '';
   gateEl.style.display = 'none';
   gateEl.classList.add('gate-hidden');
-  if(modoSesion === 'guest'){
-    if(previewBtn) previewBtn.style.display = 'inline-block';
-  }
-  if(modoSesion === 'admin' && window.SiteDB?.ready) SiteDB.profile().then(state=>{
-    if(state.profile?.role==='admin'&&state.profile.approved&&!state.profile.suspended){adminPanel.classList.add('show');if(previewBtn)previewBtn.style.display='inline-block';}
-    else{sessionStorage.removeItem('puerta-sesion');}
-  });
-  document.documentElement.classList.remove('skip-gate');   // ya aplicado: el resto funciona normal
+  document.documentElement.classList.remove('skip-gate');
 }
+
+(async function restoreAdminSession(){
+  if(!window.SiteDB?.ready){
+    document.documentElement.classList.remove('admin-session-check');
+    return;
+  }
+  try{
+    const state = await SiteDB.profile();
+    const isAdmin = state?.user && state.profile?.role === 'admin' && state.profile.approved && !state.profile.suspended;
+    if(!isAdmin) return;
+    document.body.style.overflow = '';
+    gateEl.classList.add('gate-hidden');
+    setTimeout(()=>{ gateEl.style.display = 'none'; }, 700);
+    adminPanel.classList.add('show');
+    if(previewBtn) previewBtn.style.display = 'inline-block';
+  }catch(error){
+    console.error('No se pudo validar la sesión de administración.', error);
+  }finally{
+    document.documentElement.classList.remove('admin-session-check');
+  }
+})();

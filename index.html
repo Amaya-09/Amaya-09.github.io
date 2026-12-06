@@ -11,6 +11,10 @@
   try{ t = localStorage.getItem('tema'); }catch(e){}
   if(!t){ var m = document.cookie.match(/(?:^|;\s*)tema=(light|dark)/); if(m) t = m[1]; }
   document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+  try{
+    if(Object.keys(localStorage).some(function(key){ return key.startsWith('sb-') && key.endsWith('-auth-token'); }))
+      document.documentElement.classList.add('admin-session-check');
+  }catch(e){}
 })();
 </script>
 <title>For My love </title>
@@ -27,46 +31,20 @@
     sessionStorage.removeItem('volver-inicio');
     var n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
     var atras = n && n.type === 'back_forward';
-    if(modo && (volver || atras)) document.documentElement.classList.add('skip-gate');
+    if(modo === 'quiz' && (volver || atras)) document.documentElement.classList.add('skip-gate');
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="stylesheet" href="styles.css?v=22">
 </head>
 <body>
 
 <div id="stars"></div>
 
-<!-- ADMIN: botón escondido (esquina arriba-izquierda, casi invisible) -->
-<button id="adminTrigger" class="admin-trigger" aria-label="admin" title=""></button>
-
-<!-- ADMIN: pantalla de login -->
-<div id="adminLogin">
-  <div class="admin-box">
-    <div class="eyebrow">Acceso admin</div>
-    <input type="email" id="adminUser" class="gate-input" placeholder="Correo de administrador" autocomplete="username">
-    <input type="password" id="adminPass" class="gate-input" placeholder="Contraseña" autocomplete="off">
-    <div class="admin-actions">
-      <button class="save-btn" id="adminLoginBtn">Entrar</button>
-      <button class="reset-btn" id="adminCancelBtn">Cancelar</button>
-    </div>
-    <div class="gate-msg" id="adminMsg"></div>
-
-    <div class="admin-divider"><span>o</span></div>
-
-    <div class="eyebrow">Eres tú, mi amor?</div>
-    <input type="text" id="guestName" class="gate-input" placeholder="Escribe tu nombre" autocomplete="off">
-    <div class="admin-actions">
-      <button class="save-btn" id="guestEnterBtn">Ver la página</button>
-    </div>
-    <div class="gate-msg" id="guestMsg"></div>
-  </div>
-</div>
-
 <!-- ADMIN: panel con accesos rápidos (aparece tras iniciar sesión) -->
 <div id="adminPanel">
   <div class="admin-panel-title">Modo admin</div>
-  <button class="admin-panel-btn" id="adminSkipGate">Saltar preguntas</button>
+  <a class="admin-panel-btn" href="admin.html">Abrir administración</a>
   <button class="admin-panel-btn" id="adminViewAnims">Ver animaciones</button>
   <button class="admin-panel-btn" id="adminRestartGate">Volver a inicio</button>
   <button class="admin-panel-btn" id="adminResetAll">Reiniciar todo</button>
@@ -191,7 +169,6 @@
     <div id="gateQuiz">
       <div class="gate-top">
         <div class="gate-progress" id="gateProgress"></div>
-        <button class="gate-skip" id="gateSkipBtn" type="button">Saltar &rarr;</button>
       </div>
       <div class="eyebrow">Antes de continuar</div>
       <div class="gate-q" id="gateQ"></div>
@@ -327,8 +304,8 @@
 </footer>
 
 <script src="https://unpkg.com/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="site-db.js"></script><script src="access-guard.js"></script>
-<script src="recuerdos.js?v=20"></script>
-<script src="comun.js?v=20"></script>
-<script src="script.js?v=20"></script>
+<script src="recuerdos.js?v=22"></script>
+<script src="comun.js?v=22"></script>
+<script src="script.js?v=22"></script>
 </body>
 </html>
