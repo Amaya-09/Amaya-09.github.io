@@ -112,6 +112,25 @@ function applyTheme(t, save){
 themeToggles.forEach(b => b.addEventListener('click', ()=> applyTheme(currentTheme() === 'light' ? 'dark' : 'light', true)));
 applyTheme(currentTheme(), false);
 
+/* El botón global permite salir desde cualquier sección. La sesión se guarda
+   solo en esta pestaña y desaparece al cerrarla. */
+const globalLogoutBtn = document.getElementById('globalLogoutBtn');
+if(globalLogoutBtn){
+  globalLogoutBtn.addEventListener('click',async()=>{
+    globalLogoutBtn.disabled=true;
+    try{
+      const {error}=await SiteDB.client.auth.signOut();
+      if(error) throw error;
+      location.replace('cuenta.html');
+    }
+    catch(error){ globalLogoutBtn.disabled=false; console.error('No se pudo cerrar la sesión.',error); }
+  });
+  if(window.SiteDB?.ready){
+    SiteDB.client.auth.onAuthStateChange((_event,session)=>{ globalLogoutBtn.hidden=!session; });
+    SiteDB.profile().then(state=>{ globalLogoutBtn.hidden=!state.user; }).catch(()=>{ globalLogoutBtn.hidden=true; });
+  }
+}
+
 /* =========================================================
    Al volver a la página principal desde Juegos o Cuestionario,
    se avisa a index.html para que NO vuelva a pedir la puerta de

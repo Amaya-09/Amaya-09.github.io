@@ -26,7 +26,6 @@
   function showSession(profile){
     authControls.hidden=true;
     sessionPanel.hidden=false;
-    $('logoutBtn').hidden=false;
     const name=profile?.username || 'tu cuenta';
     $('sessionGreeting').textContent='Hola, @'+name;
     const admin=profile?.role==='admin' && profile.approved && !profile.suspended;
@@ -39,7 +38,6 @@
 
   $('showLogin').addEventListener('click',()=>setMode(false));
   $('showRegister').addEventListener('click',()=>setMode(true));
-  $('logoutBtn').addEventListener('click',async()=>{await SiteDB.client.auth.signOut();location.reload();});
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(!SiteDB.ready){say('Falta conectar Supabase. Revisa la configuración del proyecto.',true);return;}

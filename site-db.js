@@ -2,7 +2,13 @@
 (function(){
   const cfg=window.SUPABASE_CONFIG||{};
   const ready=!!(cfg.url&&cfg.publishableKey&&window.supabase&&window.supabase.createClient);
-  const client=ready?window.supabase.createClient(cfg.url,cfg.publishableKey):null;
+  try{
+    const projectRef=new URL(cfg.url).hostname.split('.')[0];
+    localStorage.removeItem('sb-'+projectRef+'-auth-token');
+  }catch(e){}
+  const client=ready?window.supabase.createClient(cfg.url,cfg.publishableKey,{
+    auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  }):null;
   async function profile(){
     if(!client)return {error:new Error('Falta configurar Supabase.')};
     const {data:{user},error:authError}=await client.auth.getUser();

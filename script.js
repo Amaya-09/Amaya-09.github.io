@@ -843,10 +843,6 @@ const adminPanel = document.getElementById('adminPanel');
 document.getElementById('adminViewAnims').addEventListener('click', ()=> openAnimList(true));
 document.getElementById('adminRestartGate').addEventListener('click', ()=> document.getElementById('restartGateBtn').click());
 document.getElementById('adminResetAll').addEventListener('click', ()=> document.getElementById('resetBtn').click());
-document.getElementById('adminLogout').addEventListener('click', async ()=>{
-  if(window.SiteDB?.ready) await SiteDB.client.auth.signOut();
-  location.reload();
-});
 
 /* Al volver desde otra página, conserva el paso de la puerta durante esta visita.
    Supabase valida la cuenta admin y permite que la omita. */
